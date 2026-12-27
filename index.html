@@ -189,7 +189,7 @@
   /* ---------- manage ---------- */
   .subtabs{display:flex;gap:6px;padding:14px 16px 4px;}
   .subtab{flex:1;padding:9px 0;text-align:center;border-radius:var(--r-sm);background:var(--bg-3);
-    border:1px solid var(--line);color:var(--tx-2);font-size:13px;font-weight:500;}
+    border:1px solid var(--line);color:var(--tx-2);font-size:12.5px;font-weight:500;}
   .subtab.on{background:var(--bg-4);color:var(--tx);border-color:var(--line-2);}
   .mlist{padding:8px 16px;}
   .mitem{display:flex;align-items:center;gap:12px;padding:12px 13px;background:var(--bg-2);
@@ -277,8 +277,13 @@
 
   .toast{position:fixed;left:50%;bottom:calc(78px + var(--safe-b));transform:translateX(-50%) translateY(20px);
     background:var(--bg-4);border:1px solid var(--line-2);color:var(--tx);padding:11px 18px;border-radius:999px;
-    font-size:13px;font-weight:500;z-index:80;opacity:0;transition:.22s;white-space:nowrap;max-width:90vw;}
-  .toast.show{opacity:1;transform:translateX(-50%) translateY(0);}
+    font-size:13px;font-weight:500;z-index:80;opacity:0;transition:.22s;width:max-content;max-width:90vw;pointer-events:none;}
+  #app.with-actions ~ .toast{bottom:calc(150px + var(--safe-b));}
+  .toast button{margin-left:14px;font-weight:600;text-decoration:underline;padding:4px;}
+  .buscar{position:relative;padding:10px 16px 0;}
+  .buscar .icon,.buscar>svg{position:absolute;left:28px;top:22px;width:18px;height:18px;color:var(--tx-3);}
+  .buscar input{padding-left:40px;}
+  .toast.show{pointer-events:auto;opacity:1;transform:translateX(-50%) translateY(0);}
 
   .hint{font-size:12px;color:var(--tx-3);margin-top:6px;line-height:1.45;}
   .twocol{display:flex;gap:10px;}
@@ -303,7 +308,7 @@
 
 <script>
 /* =================================================================
-   FINANCILDES — Paso 1 (MVP local). Offline-first, localStorage.
+   FINANCILDES — v6. Offline-first, localStorage.
    Modelo de datos pensado para incorporar deudas (Paso 2) y
    sincronización con Google Sheets (Paso 3) sin migraciones.
    ================================================================= */
@@ -349,18 +354,70 @@ function seed(){
     transactions:[]       /* kinds: gasto|ingreso|transferencia|ajuste|prestamo|deuda|abono_cobro|abono_pago */
   };
 }
-function load(){
-  try{const raw=localStorage.getItem(KEY); if(raw){const d=JSON.parse(raw); if(d&&d.meta) return d;}}
-  catch(e){console.warn('load fail',e);}
-  const fresh=seed(); localStorage.setItem(KEY,JSON.stringify(fresh)); return fresh;
+/* Copias de seguridad dentro del teléfono */
+const KEY_COPIA=KEY+'_copia';     /* última versión que abrió bien */
+const KEY_DANADO=KEY+'_danado';   /* datos ilegibles, guardados tal cual */
+const KEY_ANTES=KEY+'_antes_importar';
+let avisoInicio='', bloqueado=false, falloGuardar=false;
+
+function touch(o){o.updatedAt=nowISO();o.synced=false;return o;}
+
+/* v2: todo registro lleva updatedAt/synced y los borrados dejan marca (para Sheets) */
+function migrar(d){
+  for(const lista of ['cards','categories','people','transactions']){
+    if(!Array.isArray(d[lista]))d[lista]=[];
+    for(const o of d[lista]){
+      if(!o.updatedAt)o.updatedAt=o.createdAt||nowISO();
+      if(o.synced==null)o.synced=false;
+    }
+  }
+  if(!Array.isArray(d.deleted))d.deleted=[];
+  d.meta.version=2;
+  return d;
 }
-function save(){DB.meta.lastModified=nowISO();
-  try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){toast('No se pudo guardar');}}
+function leer(key){
+  try{const raw=localStorage.getItem(key); if(!raw)return null;
+    const d=JSON.parse(raw); return (d&&d.meta&&Array.isArray(d.transactions))?d:null;}
+  catch(e){return null;}
+}
+function load(){
+  let raw=null;
+  try{raw=localStorage.getItem(KEY);}catch(e){}
+  if(!raw){const fresh=migrar(seed()); try{localStorage.setItem(KEY,JSON.stringify(fresh));}catch(e){} return fresh;}
+  const d=leer(KEY);
+  if(d){
+    try{localStorage.setItem(KEY_COPIA,raw);}catch(e){}
+    return migrar(d);
+  }
+  /* ilegible: nunca se pisa sin guardar antes el original */
+  try{localStorage.setItem(KEY_DANADO,raw);}catch(e){bloqueado=true;}
+  const copia=leer(KEY_COPIA);
+  avisoInicio=copia?'Tus datos estaban dañados. Se recuperó la última copia: revisa lo más reciente.'
+                   :'Tus datos están dañados y no hay copia. Importa un respaldo en Gestionar.';
+  return migrar(copia||seed());
+}
+function save(){
+  if(bloqueado){falloGuardar=true;return;}
+  DB.meta.lastModified=nowISO();
+  try{localStorage.setItem(KEY,JSON.stringify(DB));falloGuardar=false;}catch(e){falloGuardar=true;}
+}
+
+/* Borrar dejando marca, y poder deshacer */
+function borrar(lista,id){
+  const o=DB[lista].find(x=>x.id===id); if(!o)return null;
+  DB[lista]=DB[lista].filter(x=>x.id!==id);
+  DB.deleted.push({list:lista,id,deletedAt:nowISO(),synced:false});
+  return o;
+}
+function restaurar(lista,o){
+  DB.deleted=DB.deleted.filter(x=>!(x.list===lista&&x.id===o.id));
+  DB[lista].push(touch(o));
+}
 let DB=load();
 
 /* ---------- Estado de interfaz ---------- */
 const UI={view:'home', period:'mes', anchor:new Date(), manageTab:'cat',
-  listFilter:'todos', listGroup:'fecha', expandedCat:null};
+  listFilter:'todos', listGroup:'fecha', expandedCat:null, q:''};
 
 /* ---------- Dinero (CLP, sin decimales) ---------- */
 const nf=new Intl.NumberFormat('es-CL');
@@ -387,6 +444,16 @@ function cardBalance(cardId){
   let b=c.opening||0;
   for(const t of DB.transactions) b+=effectOnCard(t,cardId);
   return b;
+}
+/* saldo sin contar un movimiento (para validar al editarlo) */
+function saldoSin(txId,cardId){
+  const old=txId?DB.transactions.find(t=>t.id===txId):null;
+  return cardBalance(cardId)-(old?effectOnCard(old,cardId):0);
+}
+function sinSaldo(txId,cardId,amount){
+  const c=DB.cards.find(c=>c.id===cardId);
+  if(!c||c.type!=='debito'||saldoSin(txId,cardId)-amount>=0)return false;
+  toast('Saldo insuficiente en '+c.name+' (débito)'); return true;
 }
 function disponible(){return DB.cards.reduce((s,c)=>s+cardBalance(c.id),0);}
 /* tarjeta por defecto configurable (cae a la primera si no hay) */
@@ -433,8 +500,12 @@ function shiftPeriod(dir){
   const a=new Date(UI.anchor);
   if(UI.period==='dia')a.setDate(a.getDate()+dir);
   else if(UI.period==='semana')a.setDate(a.getDate()+7*dir);
-  else if(UI.period==='mes')a.setMonth(a.getMonth()+dir);
-  else if(UI.period==='ano')a.setFullYear(a.getFullYear()+dir);
+  else if(UI.period==='mes'||UI.period==='ano'){
+    /* ir al día 1 antes de sumar: así el 31 no se salta meses cortos */
+    const dia=a.getDate(); a.setDate(1);
+    a.setMonth(a.getMonth()+(UI.period==='mes'?dir:12*dir));
+    a.setDate(Math.min(dia,new Date(a.getFullYear(),a.getMonth()+1,0).getDate()));
+  }
   UI.anchor=a; render();
 }
 function txInPeriod(){
@@ -547,10 +618,38 @@ function donutSVG(segs,total,size){
 }
 
 /* ---------- Lista de movimientos ---------- */
+function norm(x){return String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();}
+const NOMBRE_KIND={gasto:'gasto',ingreso:'ingreso',transferencia:'transferencia',ajuste:'ajuste de saldo',
+  prestamo:'deuda me debe',deuda:'deuda le debo',abono_cobro:'deuda me pago',abono_pago:'deuda le pague'};
+function textoTx(t){
+  const nom=(lista,id)=>{const o=DB[lista].find(o=>o.id===id);return o?o.name:'';};
+  return norm([NOMBRE_KIND[t.kind],nom('categories',t.categoryId),nom('cards',t.cardId),nom('cards',t.toCardId),
+    nom('people',t.personId),t.note].join(' '));
+}
+/* cada palabra debe aparecer; un número (12.490 o 12490) también busca en el monto */
+function buscarTx(q){
+  const palabras=norm(q).split(/\s+/).filter(Boolean);
+  return DB.transactions.filter(t=>{
+    const txt=textoTx(t);
+    for(const p of palabras){
+      const num=/^\$?[\d.]+$/.test(p)?p.replace(/[$.]/g,''):'';
+      if(!txt.includes(p)&&!(num&&String(t.amount).includes(num)))return false;
+    }
+    return true;
+  });
+}
 function renderList(){
+  $('#main').innerHTML='<div class="buscar">'+svg('search')+
+    '<input type="search" id="buscar" placeholder="Buscar en todo el historial" autocomplete="off" value="'+esc(UI.q)+'"></div>'+
+    '<div id="listbody"></div>';
+  renderListBody();
+}
+/* solo la lista: el buscador no se redibuja y no pierde el foco */
+function renderListBody(){
   const {label}=periodRange();
-  const all=txInPeriod().slice().sort((a,b)=> (a.date<b.date?1:a.date>b.date?-1:(b.createdAt||'').localeCompare(a.createdAt||'')));
-  let html='<div class="pnav">'+
+  const q=UI.q.trim();
+  const all=(q?buscarTx(q):txInPeriod()).slice().sort((a,b)=> (a.date<b.date?1:a.date>b.date?-1:(b.createdAt||'').localeCompare(a.createdAt||'')));
+  let html=q?'':'<div class="pnav">'+
     '<button data-shift="-1">'+svg('chevron-left')+'</button>'+
     '<div class="lbl">'+label+'</div>'+
     '<button data-shift="1">'+svg('chevron-right')+'</button></div>';
@@ -569,16 +668,17 @@ function renderList(){
   if(UI.listFilter==='gasto')tx=all.filter(t=>t.kind==='gasto');
   else if(UI.listFilter==='ingreso')tx=all.filter(t=>t.kind==='ingreso');
 
+  if(q&&tx.length)html+='<div class="hint" style="padding:0 18px">'+tx.length+(tx.length===1?' resultado':' resultados')+' en todo el historial</div>';
   if(!tx.length){
-    html+='<div class="empty"><span class="big">Sin movimientos en este periodo</span>'+
-      (UI.listFilter==='todos'?'Toca Gasto o Ingreso abajo para registrar el primero.':'Prueba con otro filtro o periodo.')+'</div>';
-    $('#main').innerHTML=html; return;
+    html+='<div class="empty"><span class="big">'+(q?'Sin resultados':'Sin movimientos en este periodo')+'</span>'+
+      (q?'Prueba con otra palabra o monto.':UI.listFilter==='todos'?'Toca Gasto o Ingreso abajo para registrar el primero.':'Prueba con otro filtro o periodo.')+'</div>';
+    $('#listbody').innerHTML=html; return;
   }
 
   if(UI.listGroup==='categoria') html+=listByCategory(tx);
   else html+=listByDate(tx);
 
-  $('#main').innerHTML=html;
+  $('#listbody').innerHTML=html;
 }
 function listByDate(tx){
   const groups={};
@@ -590,7 +690,8 @@ function listByDate(tx){
     const arr=groups[date];
     const d=new Date(date+'T12:00:00');
     let dayNet=0; for(const t of arr){ if(t.kind==='ingreso')dayNet+=t.amount; else if(t.kind==='gasto')dayNet-=t.amount; }
-    const head=dias[d.getDay()]+' '+d.getDate()+' '+meses[d.getMonth()];
+    const head=dias[d.getDay()]+' '+d.getDate()+' '+meses[d.getMonth()]+
+      (d.getFullYear()!==new Date().getFullYear()?' '+d.getFullYear():'');
     html+='<div class="daygroup"><div class="dayhead"><span class="d">'+head+'</span>'+
       '<span class="s">'+(dayNet>=0?'+':'')+clp(dayNet)+'</span></div>';
     for(const t of arr)html+=txRow(t);
@@ -650,11 +751,11 @@ function txRow(t){
   if(t.kind==='transferencia'){
     const to=DB.cards.find(c=>c.id===t.toCardId);
     icon='arrow-left-right'; name='Transferencia';
-    sub=(card?esc(card.name):'?')+' → '+(to?esc(to.name):'?');
+    sub=(card?esc(card.name):'?')+' → '+(to?esc(to.name):'?')+(t.note?' · '+esc(t.note):'');
     amtCls='exp'; amtTxt=clp(t.amount);
   } else if(t.kind==='ajuste'){
     icon='sliders-horizontal'; name='Ajuste de saldo';
-    sub=card?esc(card.name):''; amtCls=t.increase?'inc':'exp';
+    sub=[card?esc(card.name):null,(t.note&&t.note!=='Ajuste de saldo')?esc(t.note):null].filter(Boolean).join(' · '); amtCls=t.increase?'inc':'exp';
     amtTxt=(t.increase?'+':'-')+clp(t.amount).replace('-','');
   } else if(t.kind==='prestamo'||t.kind==='deuda'||t.kind==='abono_cobro'||t.kind==='abono_pago'){
     const p=DB.people.find(p=>p.id===t.personId);
@@ -682,10 +783,11 @@ function txRow(t){
 /* ---------- Gestionar ---------- */
 function renderManage(){
   let html='<div class="subtabs">'+
-    [['cat','Categorías'],['card','Tarjetas'],['xfer','Transferir']].map(t=>
+    [['cat','Categorías'],['card','Tarjetas'],['xfer','Transferir'],['resp','Respaldo']].map(t=>
       '<button class="subtab '+(UI.manageTab===t[0]?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
   if(UI.manageTab==='cat')html+=manageCats();
   else if(UI.manageTab==='card')html+=manageCards();
+  else if(UI.manageTab==='resp')html+=manageBackup();
   else html+=manageTransfer();
   $('#main').innerHTML=html;
 }
@@ -715,6 +817,94 @@ function manageTransfer(){
   return '<div class="mlist"><div class="hint" style="margin:6px 2px 14px">Mueve dinero de una tarjeta a otra. '+
     'No afecta tus gastos ni ingresos, solo reubica el saldo.</div>'+
     '<button class="btn primary" data-dotransfer="1">'+svg('arrow-left-right')+'Nueva transferencia</button></div>';
+}
+
+/* ---------- Respaldo ---------- */
+function haceCuanto(iso){
+  if(!iso)return 'nunca';
+  const dias=Math.floor((Date.now()-new Date(iso).getTime())/86400000);
+  return dias<=0?'hoy':dias===1?'ayer':'hace '+dias+' días';
+}
+function manageBackup(){
+  let h='<div class="mlist"><div class="hint" style="margin:6px 2px 10px">Tus datos viven solo en este teléfono. '+
+    'Exporta un respaldo cada cierto tiempo y guárdalo en Drive o mándatelo por correo.</div>'+
+    '<div class="mitem"><span class="ci">'+svg('calendar')+'</span><div class="mid"><div class="t1">Último respaldo: '+
+    haceCuanto(DB.meta.lastExport)+'</div><div class="t2">'+DB.transactions.length+' movimientos guardados</div></div></div>'+
+    '<button class="btn primary" id="exportar">Exportar respaldo</button>'+
+    '<button class="btn ghost" id="importar">Importar respaldo</button>'+
+    '<input type="file" id="archivo" accept=".json,application/json" style="display:none">';
+  if(leer(KEY_ANTES))h+='<button class="btn ghost" id="volverantes">Volver a los datos previos a importar</button>';
+  if(localStorage.getItem(KEY_DANADO))h+='<button class="btn ghost" id="exportardanado">Descargar datos dañados</button>';
+  return h+'</div>';
+}
+function bajarArchivo(nombre,texto){
+  const url=URL.createObjectURL(new Blob([texto],{type:'application/json'}));
+  const a=document.createElement('a'); a.href=url; a.download=nombre;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),10000);
+}
+function exportar(){
+  DB.meta.lastExport=nowISO(); save();
+  bajarArchivo('financildes-respaldo-'+todayISO()+'.json',JSON.stringify(DB,null,1));
+  render(); toast('Respaldo exportado');
+}
+/* Revisa el archivo antes de aceptarlo. Devuelve el problema, o '' si está bien. */
+function problemaRespaldo(d){
+  if(!d||typeof d!=='object'||!d.meta||typeof d.meta!=='object')return 'no es un respaldo de Financildes';
+  if(d.meta.version>2)return 'viene de una versión más nueva de la app';
+  const kinds=Object.keys(NOMBRE_KIND), okId=x=>typeof x==='string'&&/^[\w-]+$/.test(x);
+  for(const lista of ['cards','categories','people','transactions']){
+    if(!Array.isArray(d[lista]))return 'faltan datos ('+lista+')';
+    const ids={};
+    for(const o of d[lista]){
+      if(!o||!okId(o.id)||ids[o.id])return 'hay registros con ID inválido o repetido';
+      ids[o.id]=true;
+      if(lista!=='transactions'&&typeof o.name!=='string')return 'hay registros sin nombre';
+    }
+  }
+  if(!d.cards.length)return 'no trae ninguna tarjeta';
+  for(const c of d.cards){
+    if(!['debito','credito'].includes(c.type)||!Number.isSafeInteger(c.opening||0))return 'hay tarjetas inválidas';
+  }
+  for(const c of d.categories){
+    if(!['gasto','ingreso'].includes(c.kind)||!/^#[0-9a-f]{3,8}$/i.test(c.color))return 'hay categorías inválidas';
+  }
+  for(const t of d.transactions){
+    if(!kinds.includes(t.kind)||!Number.isSafeInteger(t.amount)||t.amount<=0)return 'hay movimientos inválidos';
+    if(!/^\d{4}-\d\d-\d\d$/.test(t.date)||isNaN(new Date(t.date+'T12:00:00')))return 'hay movimientos con fecha inválida';
+    if(t.note!=null&&typeof t.note!=='string')return 'hay notas inválidas';
+    for(const k of ['cardId','toCardId','categoryId','personId'])if(t[k]&&!okId(t[k]))return 'hay movimientos inválidos';
+  }
+  return '';
+}
+function leerRespaldo(texto){
+  let d=null; try{d=JSON.parse(texto);}catch(e){}
+  const mal=problemaRespaldo(d);
+  if(mal){toast('No se importó: '+mal);return;}
+  for(const c of d.cards.concat(d.categories))if(!ICONS[c.icon])c.icon='ellipsis';
+  const fechas=d.transactions.map(t=>t.date).sort();
+  const n=(k,una)=>k+' '+una+(k===1?'':'s');
+  const cuenta=x=>n(x.transactions.length,'movimiento')+', '+n(x.cards.length,'tarjeta')+', '+n(x.people.length,'persona');
+  sheetState={mode:'importar',datos:d};
+  openSheet('Importar respaldo',
+    '<div class="mlabel">En el archivo</div><div>'+cuenta(d)+'</div>'+
+    (fechas.length?'<div class="hint">Del '+fechas[0]+' al '+fechas[fechas.length-1]+'</div>':'')+
+    '<div class="mlabel">En este teléfono</div><div>'+cuenta(DB)+'</div>'+
+    '<div class="hint" style="margin:14px 0 6px">Se reemplaza todo lo de este teléfono; no se mezcla. Podrás volver atrás desde Respaldo.</div>'+
+    '<button class="btn primary" id="importarok">Reemplazar mis datos</button>');
+}
+function importarOk(){
+  const nuevo=migrar(sheetState.datos);
+  try{localStorage.setItem(KEY_ANTES,JSON.stringify(DB));}
+  catch(e){toast('No se importó: no hay espacio para guardar la copia previa');return;}
+  DB=nuevo; bloqueado=false; save(); closeSheet(); render(); toast('Respaldo importado');
+}
+function volverAntes(){
+  const previo=leer(KEY_ANTES); if(!previo)return;
+  const actual=JSON.stringify(DB);
+  DB=migrar(previo); save();
+  try{localStorage.setItem(KEY_ANTES,actual);}catch(e){}
+  render(); toast('Datos previos restaurados');
 }
 
 /* ---------- Deudas y personas (Paso 2) ---------- */
@@ -799,7 +989,7 @@ function openPersonSheet(personId){
   h+='<button class="btn ghost" data-editperson="'+personId+'" style="margin-top:14px">'+svg('pencil')+'Editar nombre</button>';
   h+='<button class="btn danger" data-delperson="'+personId+'">'+svg('trash-2')+'Eliminar persona</button>';
 
-  openSheet(esc(p.name), '<div id="personbody">'+h+'</div>');
+  openSheet(p.name, '<div id="personbody">'+h+'</div>');
 }
 
 /* Crear / editar persona */
@@ -813,20 +1003,26 @@ function openPersonEdit(personId){
 }
 function personSave(){
   const s=sheetState; const name=(s.name||'').trim(); if(!name)return;
-  if(s.id){DB.people.find(p=>p.id===s.id).name=name;}
-  else{DB.people.push({id:uid(),name,createdAt:nowISO()});}
+  if(s.id){touch(DB.people.find(p=>p.id===s.id)).name=name;}
+  else{DB.people.push(touch({id:uid(),name,createdAt:nowISO()}));}
   save(); closeSheet(); render(); toast('Persona guardada');
 }
 function personDelete(personId){
   const has=DB.transactions.some(t=>t.personId===personId);
   if(has){toast('No se puede: la persona tiene movimientos');return;}
-  DB.people=DB.people.filter(p=>p.id!==personId);
+  borrar('people',personId);
   save(); closeSheet(); render(); toast('Persona eliminada');
 }
 
 /* Nuevo movimiento de deuda. dir: prestamo|deuda|abono_cobro|abono_pago */
-function openDebtSheet(dir,personId){
+function openDebtSheet(dir,personId,existing){
   dir=dir||'prestamo';
+  if(existing){
+    sheetState={mode:'debt',id:existing.id,dir:existing.kind,origDir:existing.kind,personId:existing.personId,
+      amount:existing.amount,cardId:existing.cardId||'',date:existing.date,note:existing.note||''};
+    openSheet('Editar movimiento de deuda','<div id="debtform"></div>');
+    renderDebtForm(); return;
+  }
   sheetState={mode:'debt',dir,
     personId:personId||(DB.people[0]&&DB.people[0].id)||null,
     amount:0, cardId:(dir==='deuda'?'':defaultCardId()), date:todayISO(), note:''};
@@ -840,6 +1036,7 @@ function openDebtSheet(dir,personId){
 function renderDebtForm(){
   const s=sheetState;
   const dirs=[['prestamo','Me debe'],['abono_cobro','Me pagó'],['deuda','Le debo']];
+  if(s.origDir==='abono_pago')dirs.push(['abono_pago','Le pagué']);
   let h='';
   h+='<div class="seg">'+dirs.map(d=>
     '<button class="'+(s.dir===d[0]?'on':'')+'" data-debtdir="'+d[0]+'">'+d[1]+'</button>').join('')+'</div>';
@@ -852,7 +1049,7 @@ function renderDebtForm(){
       '<span class="pl">'+esc(p.name)+'</span></button>').join('')+
     '<button class="pick" data-newperson="1"><span class="ci">'+svg('plus')+'</span><span class="pl">Nueva</span></button></div></div>';
   /* tarjeta: solo en "Me debe" y "Me pagó" (en "Le debo" no se mueve plata) */
-  if(s.dir!=='deuda'){
+  if(s.dir!=='deuda'||s.cardId){
     h+='<div class="field"><label>Tarjeta (opcional)</label><div class="picker">'+
       '<button class="pick '+(s.cardId===''?'on':'')+'" data-debtcard="__none__"><span class="ci">'+svg('circle-dollar-sign')+
         '</span><span class="pl">Sin tarjeta</span></button>'+
@@ -870,26 +1067,24 @@ function renderDebtForm(){
     ['1','2','3','4','5','6','7','8','9'].map(k=>'<button class="key" data-dk="'+k+'">'+k+'</button>').join('')+
     '<button class="key" data-dk="000">000</button><button class="key" data-dk="0">0</button>'+
     '<button class="key" data-dk="del">'+svg('chevron-left')+'</button></div>';
-  h+='<button class="btn primary" id="debtsave" '+(s.amount>0&&s.personId?'':'disabled')+'>Guardar movimiento</button>';
+  h+='<button class="btn primary" id="debtsave" '+(s.amount>0&&s.personId?'':'disabled')+'>'+(s.id?'Guardar cambios':'Guardar movimiento')+'</button>';
+  if(s.id)h+=BTN_BORRAR;
   $('#debtform').innerHTML=h;
 }
 function debtCardHint(dir){
   if(dir==='prestamo')return 'Con tarjeta: la plata sale de ahí y sube lo que te deben (patrimonio igual). Sin tarjeta: solo sube lo que te deben (sube tu patrimonio).';
   if(dir==='abono_cobro')return 'Con tarjeta: la plata entra ahí y baja lo que te deben (patrimonio igual). Sin tarjeta: solo baja lo que te deben.';
+  if(dir==='abono_pago')return 'Con tarjeta: la plata sale de ahí y baja lo que le debes. Sin tarjeta: solo baja lo que le debes.';
   return 'Baja tu patrimonio y reduce lo que te deben. No mueve tus tarjetas ni tu dinero disponible.';
 }
 function debtSave(){
   const s=sheetState;
   if(s.amount<=0||!s.personId){toast('Falta monto o persona');return;}
-  const cardId=(s.dir==='deuda')?null:(s.cardId||null);
-  /* validar débito cuando sale plata (prestamo con tarjeta) */
-  if(cardId&&s.dir==='prestamo'){
-    const card=DB.cards.find(c=>c.id===cardId);
-    if(card&&card.type==='debito'&&cardBalance(cardId)-s.amount<0){
-      toast('Saldo insuficiente en '+card.name+' (débito)');return;}
-  }
-  DB.transactions.push({id:uid(),kind:s.dir,amount:s.amount,categoryId:null,cardId:cardId,
-    toCardId:null,personId:s.personId,date:s.date,note:s.note,createdAt:nowISO(),updatedAt:nowISO(),synced:false});
+  const cardId=s.cardId||null;
+  const sale=(s.dir==='prestamo'||s.dir==='abono_pago');
+  if(cardId&&sale&&sinSaldo(s.id,cardId,s.amount))return;
+  guardarTx(s.id,{kind:s.dir,amount:s.amount,categoryId:null,cardId,toCardId:null,
+    personId:s.personId,date:s.date,note:s.note});
   save(); closeSheet(); render(); toast('Movimiento registrado');
 }
 /* Saldar todo: lleva el saldo a 0 (hoja dedicada, sin selector de dirección) */
@@ -898,7 +1093,7 @@ function openSettleSheet(personId){
   if(b===0){toast('Ya está al día');return;}
   const kind=b>0?'abono_cobro':'abono_pago';
   sheetState={mode:'settle',personId,kind,amount:Math.abs(b),cardId:defaultCardId(),date:todayISO()};
-  openSheet('Saldar con '+esc(DB.people.find(p=>p.id===personId).name),'<div id="settleform"></div>');
+  openSheet('Saldar con '+DB.people.find(p=>p.id===personId).name,'<div id="settleform"></div>');
   renderSettleForm();
 }
 function renderSettleForm(){
@@ -918,11 +1113,7 @@ function renderSettleForm(){
 function settleSave(){
   const s=sheetState;
   const cardId=s.cardId||null;
-  if(cardId&&s.kind==='abono_pago'){
-    const card=DB.cards.find(c=>c.id===cardId);
-    if(card&&card.type==='debito'&&cardBalance(cardId)-s.amount<0){
-      toast('Saldo insuficiente en '+card.name+' (débito)');return;}
-  }
+  if(cardId&&s.kind==='abono_pago'&&sinSaldo(null,cardId,s.amount))return;
   DB.transactions.push({id:uid(),kind:s.kind,amount:s.amount,categoryId:null,cardId:cardId,
     toCardId:null,personId:s.personId,date:s.date,note:'Saldado',createdAt:nowISO(),updatedAt:nowISO(),synced:false});
   save(); closeSheet(); render(); toast('Saldado');
@@ -960,6 +1151,24 @@ function openSheet(title,bodyHTML){
   $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
 }
 function closeSheet(){$('#scrim').classList.remove('show');$('#sheet').classList.remove('show');sheetState=null;}
+
+const BTN_BORRAR='<button class="btn danger" id="txdelete">'+svg('trash-2')+'Eliminar movimiento</button>';
+function guardarTx(id,campos){
+  if(!campos.date)campos.date=todayISO();
+  if(id)touch(Object.assign(DB.transactions.find(t=>t.id===id),campos));
+  else DB.transactions.push(touch(Object.assign({id:uid(),createdAt:nowISO()},campos)));
+}
+function editarTx(t){
+  if(t.kind==='gasto'||t.kind==='ingreso')openTxSheet(t.kind,t);
+  else if(t.kind==='transferencia')openTransferSheet(t);
+  else if(t.kind==='ajuste')openAdjustEdit(t);
+  else openDebtSheet(t.kind,t.personId,t);
+}
+function borrarTx(id){
+  const t=borrar('transactions',id); if(!t)return;
+  save(); closeSheet(); render();
+  toast('Movimiento eliminado',()=>{restaurar('transactions',t);save();render();});
+}
 
 /* ---- Añadir / editar transacción (gasto / ingreso) ---- */
 function openTxSheet(kind,existing,preCat){
@@ -1006,7 +1215,7 @@ function renderTxForm(){
     '<button class="key" data-k="del">'+svg('chevron-left')+'</button></div>';
   h+='<button class="btn primary" id="txsave" '+(s.amount>0?'':'disabled')+'>'+
      (s.id?'Guardar cambios':'Agregar')+'</button>';
-  if(s.id)h+='<button class="btn danger" id="txdelete">'+svg('trash-2')+'Eliminar movimiento</button>';
+  if(s.id)h+=BTN_BORRAR;
   $('#txform').innerHTML=h;
 }
 function txSaveCurrent(){
@@ -1015,22 +1224,9 @@ function txSaveCurrent(){
   if(!s.cardId){toast('Crea una tarjeta primero');return;}
   if(!s.categoryId){toast('Elige una categoría');return;}
   /* validación débito sin sobregiro (solo gasto, solo al crear/editar) */
-  if(s.kind==='gasto'){
-    const card=DB.cards.find(c=>c.id===s.cardId);
-    if(card&&card.type==='debito'){
-      let bal=cardBalance(s.cardId);
-      if(s.id){const old=DB.transactions.find(t=>t.id===s.id); if(old)bal-=effectOnCard(old,s.cardId);}
-      if(bal - s.amount < 0){toast('Saldo insuficiente en '+card.name+' (débito)');return;}
-    }
-  }
-  if(s.id){
-    const t=DB.transactions.find(t=>t.id===s.id);
-    Object.assign(t,{amount:s.amount,categoryId:s.categoryId,cardId:s.cardId,date:s.date,note:s.note,
-      updatedAt:nowISO(),synced:false});
-  } else {
-    DB.transactions.push({id:uid(),kind:s.kind,amount:s.amount,categoryId:s.categoryId,cardId:s.cardId,
-      toCardId:null,personId:null,date:s.date,note:s.note,createdAt:nowISO(),updatedAt:nowISO(),synced:false});
-  }
+  if(s.kind==='gasto'&&sinSaldo(s.id,s.cardId,s.amount))return;
+  guardarTx(s.id,{kind:s.kind,amount:s.amount,categoryId:s.categoryId,cardId:s.cardId,
+    toCardId:null,personId:null,date:s.date,note:s.note});
   save(); closeSheet(); render(); toast(s.kind==='gasto'?'Gasto registrado':'Ingreso registrado');
 }
 
@@ -1059,18 +1255,18 @@ function renderCatForm(){
 }
 function catSave(){
   const s=sheetState; const name=s.name.trim(); if(!name)return;
-  if(s.id){const c=DB.categories.find(c=>c.id===s.id);Object.assign(c,{name,icon:s.icon,color:s.color});}
-  else{DB.categories.push({id:uid(),name,kind:s.kind,icon:s.icon,color:s.color,archived:false});}
+  if(s.id){const c=DB.categories.find(c=>c.id===s.id);touch(Object.assign(c,{name,icon:s.icon,color:s.color}));}
+  else{DB.categories.push(touch({id:uid(),name,kind:s.kind,icon:s.icon,color:s.color,archived:false,createdAt:nowISO()}));}
   save(); closeSheet(); render(); toast('Categoría guardada');
 }
 function catDelete(){
   const s=sheetState;
   const used=DB.transactions.some(t=>t.categoryId===s.id);
   if(used){ /* archivar para no romper historial */
-    const c=DB.categories.find(c=>c.id===s.id); c.archived=true;
+    const c=DB.categories.find(c=>c.id===s.id); touch(c).archived=true;
     toast('Categoría ocultada (tiene movimientos)');
   } else {
-    DB.categories=DB.categories.filter(c=>c.id!==s.id);
+    borrar('categories',s.id);
     toast('Categoría eliminada');
   }
   save(); closeSheet(); render();
@@ -1117,8 +1313,8 @@ function cardSave(){
   const s=sheetState; const name=s.name.trim(); if(!name)return;
   const opening=parseInt(s.openingStr||'0',10)||0;
   let id=s.id;
-  if(s.id){const c=DB.cards.find(c=>c.id===s.id);Object.assign(c,{name,type:s.type,icon:s.icon,opening});}
-  else{id=uid();DB.cards.push({id,name,type:s.type,icon:s.icon,opening,createdAt:nowISO()});}
+  if(s.id){const c=DB.cards.find(c=>c.id===s.id);touch(Object.assign(c,{name,type:s.type,icon:s.icon,opening}));}
+  else{id=uid();DB.cards.push(touch({id,name,type:s.type,icon:s.icon,opening,createdAt:nowISO()}));}
   /* tarjeta por defecto */
   if(s.isDefault)DB.meta.defaultCardId=id;
   else if(DB.meta.defaultCardId===id)DB.meta.defaultCardId=null;
@@ -1128,7 +1324,7 @@ function cardDelete(){
   const s=sheetState;
   const used=DB.transactions.some(t=>t.cardId===s.id||t.toCardId===s.id);
   if(used){toast('No se puede: la tarjeta tiene movimientos');return;}
-  DB.cards=DB.cards.filter(c=>c.id!==s.id);
+  borrar('cards',s.id);
   if(DB.meta.defaultCardId===s.id)DB.meta.defaultCardId=null;
   save(); closeSheet(); render(); toast('Tarjeta eliminada');
 }
@@ -1154,11 +1350,37 @@ function adjustSave(){
   closeSheet(); render(); toast('Saldo ajustado');
 }
 
+/* Editar un ajuste ya hecho */
+function openAdjustEdit(t){
+  sheetState={mode:'adjedit',id:t.id,cardId:t.cardId,increase:!!t.increase,amountStr:String(t.amount),
+    date:t.date,note:t.note||''};
+  openSheet('Editar ajuste de saldo','<div id="adjform"></div>');
+  renderAdjustEdit();
+}
+function renderAdjustEdit(){
+  const s=sheetState, card=DB.cards.find(c=>c.id===s.cardId);
+  $('#adjform').innerHTML='<div class="hint" style="margin:0 2px 10px">Tarjeta: '+esc(card?card.name:'?')+'</div>'+
+    '<div class="seg"><button class="'+(s.increase?'on':'')+'" data-adjdir="1">Suma al saldo</button>'+
+    '<button class="'+(!s.increase?'on':'')+'" data-adjdir="0">Resta al saldo</button></div>'+
+    '<div class="field"><label>Monto</label><input type="number" inputmode="numeric" id="adjamount" value="'+esc(s.amountStr)+'"></div>'+
+    '<div class="field"><label>Fecha</label><input type="date" id="adjdate" value="'+s.date+'"></div>'+
+    '<div class="field"><label>Nota</label><input type="text" id="adjnote" value="'+esc(s.note)+'"></div>'+
+    '<button class="btn primary" id="adjeditsave">Guardar cambios</button>'+BTN_BORRAR;
+}
+function adjustEditSave(){
+  const s=sheetState, amount=parseInt(s.amountStr,10)||0;
+  if(amount<=0||amount>999999999){toast('Escribe un monto válido');return;}
+  guardarTx(s.id,{amount,increase:s.increase,date:s.date,note:s.note});
+  save(); closeSheet(); render(); toast('Ajuste guardado');
+}
+
 /* ---- Transferencia ---- */
-function openTransferSheet(){
+function openTransferSheet(existing){
   if(DB.cards.length<2){toast('Necesitas dos tarjetas');return;}
-  sheetState={mode:'xfer',from:DB.cards[0].id,to:DB.cards[1].id,amount:0,date:todayISO()};
-  openSheet('Transferencia','<div id="xferform"></div>');
+  sheetState=existing?
+    {mode:'xfer',id:existing.id,from:existing.cardId,to:existing.toCardId,amount:existing.amount,date:existing.date,note:existing.note||''}:
+    {mode:'xfer',from:DB.cards[0].id,to:DB.cards[1].id,amount:0,date:todayISO(),note:''};
+  openSheet(existing?'Editar transferencia':'Transferencia','<div id="xferform"></div>');
   renderXferForm();
 }
 function renderXferForm(){
@@ -1168,11 +1390,14 @@ function renderXferForm(){
     (s.amount>0?clp(s.amount):'<span class="faint">$0</span>')+'</div></div>';
   h+='<div class="field"><label>Desde</label><select id="xfrom">'+opts(s.from)+'</select></div>';
   h+='<div class="field"><label>Hacia</label><select id="xto">'+opts(s.to)+'</select></div>';
+  h+='<div class="twocol"><div class="field"><label>Fecha</label><input type="date" id="xdate" value="'+s.date+'"></div>'+
+    '<div class="field"><label>Nota</label><input type="text" id="xnote" placeholder="Opcional" value="'+esc(s.note)+'"></div></div>';
   h+='<div class="keypad">'+
     ['1','2','3','4','5','6','7','8','9'].map(k=>'<button class="key" data-xk="'+k+'">'+k+'</button>').join('')+
     '<button class="key" data-xk="000">000</button><button class="key" data-xk="0">0</button>'+
     '<button class="key" data-xk="del">'+svg('chevron-left')+'</button></div>';
-  h+='<button class="btn primary" id="xsave" '+(s.amount>0?'':'disabled')+'>Transferir</button>';
+  h+='<button class="btn primary" id="xsave" '+(s.amount>0?'':'disabled')+'>'+(s.id?'Guardar cambios':'Transferir')+'</button>';
+  if(s.id)h+=BTN_BORRAR;
   $('#xferform').innerHTML=h;
 }
 function xferSave(){
@@ -1180,19 +1405,23 @@ function xferSave(){
   s.from=$('#xfrom').value; s.to=$('#xto').value;
   if(s.from===s.to){toast('Elige tarjetas distintas');return;}
   if(s.amount<=0)return;
-  const fromCard=DB.cards.find(c=>c.id===s.from);
-  if(fromCard&&fromCard.type==='debito'&&cardBalance(s.from)-s.amount<0){
-    toast('Saldo insuficiente en '+fromCard.name);return;}
-  DB.transactions.push({id:uid(),kind:'transferencia',amount:s.amount,categoryId:null,cardId:s.from,
-    toCardId:s.to,personId:null,date:s.date,note:'',createdAt:nowISO(),updatedAt:nowISO(),synced:false});
-  save(); closeSheet(); render(); toast('Transferencia realizada');
+  if(sinSaldo(s.id,s.from,s.amount))return;
+  guardarTx(s.id,{kind:'transferencia',amount:s.amount,categoryId:null,cardId:s.from,
+    toCardId:s.to,personId:null,date:s.date,note:s.note});
+  save(); closeSheet(); render(); toast(s.id?'Transferencia guardada':'Transferencia realizada');
 }
 
 /* ---------- utilidades ---------- */
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[m]));}
-let toastT;
-function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');
-  clearTimeout(toastT);toastT=setTimeout(()=>t.classList.remove('show'),1900);}
+let toastT, toastDeshacer=null;
+function toast(msg,deshacer){
+  const t=$('#toast');
+  if(falloGuardar){msg='No se pudo guardar. Exporta un respaldo en Gestionar.';deshacer=null;}
+  t.textContent=msg; toastDeshacer=deshacer||null;
+  if(deshacer){const b=document.createElement('button');b.id='deshacer';b.textContent='Deshacer';t.appendChild(b);}
+  t.classList.add('show'); clearTimeout(toastT);
+  toastT=setTimeout(()=>t.classList.remove('show'),(deshacer||msg.length>40)?6000:1900);
+}
 
 /* ---------- Delegación de eventos ---------- */
 document.addEventListener('click',e=>{
@@ -1202,12 +1431,19 @@ document.addEventListener('click',e=>{
     '[data-xk],[data-go],[data-more],'+
     '[data-newdebt],[data-newperson],[data-person],[data-debtmove],[data-settle],[data-editperson],'+
     '[data-delperson],[data-debttx],[data-debtdir],[data-debtperson],[data-debtcard],[data-dk],[data-addcat],[data-settlecard],'+
-    '[data-lfilter],[data-lgroup],[data-expandcat]');
+    '[data-lfilter],[data-lgroup],[data-expandcat],[data-adjdir]');
 
   /* botones con id directo */
   if(e.target.closest('#sheetClose')){closeSheet();return;}
   if(e.target.closest('#txsave')){txSaveCurrent();return;}
-  if(e.target.closest('#txdelete')){const id=sheetState.id;DB.transactions=DB.transactions.filter(t=>t.id!==id);save();closeSheet();render();toast('Movimiento eliminado');return;}
+  if(e.target.closest('#txdelete')){borrarTx(sheetState.id);return;}
+  if(e.target.closest('#deshacer')){const f=toastDeshacer;$('#toast').classList.remove('show');toastDeshacer=null;if(f)f();return;}
+  if(e.target.closest('#adjeditsave')){adjustEditSave();return;}
+  if(e.target.closest('#exportar')){exportar();return;}
+  if(e.target.closest('#importar')){$('#archivo').click();return;}
+  if(e.target.closest('#importarok')){importarOk();return;}
+  if(e.target.closest('#volverantes')){volverAntes();return;}
+  if(e.target.closest('#exportardanado')){bajarArchivo('financildes-datos-danados.txt',localStorage.getItem(KEY_DANADO));return;}
   if(e.target.closest('#catsave')){catSave();return;}
   if(e.target.closest('#catdelete')){catDelete();return;}
   if(e.target.closest('#cardsave')){cardSave();return;}
@@ -1223,14 +1459,11 @@ document.addEventListener('click',e=>{
   const d=el.dataset;
   if(d.period!=null){UI.period=d.period;render();}
   else if(d.shift!=null){shiftPeriod(parseInt(d.shift,10));}
-  else if(d.view!=null){UI.view=d.view;render();}
+  else if(d.view!=null){UI.view=d.view;UI.q='';render();}
   else if(d.go!=null){UI.view=d.go;if(d.mtab)UI.manageTab=d.mtab;render();}
   else if(d.add!=null){openTxSheet(d.add);}
   else if(d.mtab!=null){UI.manageTab=d.mtab;render();}
-  else if(d.tx!=null){const t=DB.transactions.find(t=>t.id===d.tx);
-    if(t.kind==='gasto'||t.kind==='ingreso')openTxSheet(t.kind,t);
-    else if(t.kind==='transferencia')toast('Edición de transferencias: próximamente');
-    else toast('Movimiento de ajuste');}
+  else if(d.tx!=null){editarTx(DB.transactions.find(t=>t.id===d.tx));}
   else if(d.editcat!=null){openCatSheet(null,DB.categories.find(c=>c.id===d.editcat));}
   else if(d.newcat!=null){openCatSheet(d.newcat);}
   else if(d.editcard!=null){openCardSheet(DB.cards.find(c=>c.id===d.editcard));}
@@ -1254,7 +1487,8 @@ document.addEventListener('click',e=>{
   else if(d.settle!=null){openSettleSheet(d.settle);}
   else if(d.editperson!=null){openPersonEdit(d.editperson);}
   else if(d.delperson!=null){personDelete(d.delperson);}
-  else if(d.debttx!=null){toast('Edición de movimientos de deuda: próximamente');}
+  else if(d.debttx!=null){editarTx(DB.transactions.find(t=>t.id===d.debttx));}
+  else if(d.adjdir!=null){sheetState.increase=(d.adjdir==='1');renderAdjustEdit();}
   else if(d.debtdir!=null){
     sheetState.dir=d.debtdir;
     if(d.debtdir==='deuda')sheetState.cardId='';
@@ -1285,6 +1519,23 @@ document.addEventListener('input',e=>{
     const b=$('#personsave');if(b)b.disabled=!e.target.value.trim();}
   else if(e.target.id==='debtdate')sheetState.date=e.target.value;
   else if(e.target.id==='debtnote')sheetState.note=e.target.value;
+  else if(e.target.id==='xdate'||e.target.id==='adjdate')sheetState.date=e.target.value;
+  else if(e.target.id==='xnote'||e.target.id==='adjnote')sheetState.note=e.target.value;
+  else if(e.target.id==='adjamount')sheetState.amountStr=e.target.value;
+  else if(e.target.id==='buscar'){UI.q=e.target.value;UI.expandedCat=null;renderListBody();}
+});
+document.addEventListener('change',e=>{
+  if(e.target.id!=='archivo'||!e.target.files[0])return;
+  const lector=new FileReader();
+  lector.onload=()=>leerRespaldo(lector.result);
+  lector.onerror=()=>toast('No se pudo leer el archivo');
+  lector.readAsText(e.target.files[0]);
+  e.target.value='';
+});
+/* si la app está abierta en otra pestaña, tomar sus cambios */
+window.addEventListener('storage',e=>{
+  if(e.key!==KEY||!e.newValue)return;
+  const d=leer(KEY); if(d){DB=migrar(d);if(!sheetState)render();}
 });
 
 function keypad(k){
@@ -1324,6 +1575,8 @@ if('serviceWorker' in navigator){
 /* ---------- Arranque ---------- */
 $('#sheetClose').innerHTML=svg('x');
 render();
+if(avisoInicio){if(!bloqueado)save();toast(avisoInicio);}
+if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
 </body>
 </html>
