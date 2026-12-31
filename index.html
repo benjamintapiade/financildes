@@ -117,13 +117,13 @@
   .section-h .more{font-size:13px;color:var(--tx-2);}
   .cardstrip{display:flex;gap:10px;overflow-x:auto;padding:0 16px 4px;scrollbar-width:none;}
   .cardstrip::-webkit-scrollbar{display:none;}
-  .pcard{flex:none;min-width:150px;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r);
+  .pcard{flex:none;min-width:150px;max-width:210px;display:flex;flex-direction:column;justify-content:space-between;background:var(--bg-2);border:1px solid var(--line);border-radius:var(--r);
     padding:13px 14px;}
   .pcard .top{display:flex;align-items:center;gap:8px;margin-bottom:12px;}
   .pcard .ci{width:30px;height:30px;border-radius:8px;background:var(--bg-3);display:flex;align-items:center;
     justify-content:center;color:var(--tx);}
   .pcard .ci .icon{width:16px;height:16px;}
-  .pcard .nm{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+  .pcard .nm{font-size:13px;font-weight:500;line-height:1.25;overflow-wrap:anywhere;}
   .pcard .ty{font-size:10px;letter-spacing:.4px;text-transform:uppercase;color:var(--tx-3);}
   .pcard .bal{font-size:17px;font-weight:600;letter-spacing:-.2px;}
   .pcard .bal.neg{color:#cf8d8d;}
@@ -147,8 +147,7 @@
   nav.tabs button.on{color:var(--tx);}
 
   /* reservar espacio para que el footer fijo no tape el contenido */
-  main{flex:1;padding-bottom:calc(66px + var(--safe-b));}
-  #app.with-actions main{padding-bottom:calc(150px + var(--safe-b));}
+  main{flex:1;padding-bottom:calc(var(--alto,66px) + 14px);}   /* --alto lo mide renderBottom */
 
   /* ---------- transaction list ---------- */
   .daygroup{margin:0 16px 6px;}
@@ -163,7 +162,7 @@
   .txrow .ci .icon{width:19px;height:19px;}
   .txrow .mid{flex:1;min-width:0;}
   .txrow .mid .t1{font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
-  .txrow .mid .t2{font-size:12px;color:var(--tx-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:1px;}
+  .txrow .mid .t2{font-size:12px;color:var(--tx-3);overflow-wrap:anywhere;margin-top:1px;}
   .txrow .amt{font-weight:600;flex:none;text-align:right;}
   .txrow .amt.inc{color:var(--tx);}
   .txrow .amt.exp{color:var(--tx-2);}
@@ -187,9 +186,10 @@
   .catexp{margin:-2px 6px 10px;padding:0 6px;border-left:2px solid var(--line);}
 
   /* ---------- manage ---------- */
-  .subtabs{display:flex;gap:6px;padding:14px 16px 4px;}
-  .subtab{flex:1;padding:9px 0;text-align:center;border-radius:var(--r-sm);background:var(--bg-3);
-    border:1px solid var(--line);color:var(--tx-2);font-size:12.5px;font-weight:500;}
+  .subtabs{display:flex;gap:6px;padding:10px 16px;background:var(--bg);border-top:1px solid var(--line);}
+  .actions + .subtabs{border-top:none;padding-top:0;}
+  .subtab{flex:1;padding:12px 0;text-align:center;border-radius:var(--r-sm);background:var(--bg-3);
+    border:1px solid var(--line);color:var(--tx-2);font-size:12px;font-weight:500;}
   .subtab.on{background:var(--bg-4);color:var(--tx);border-color:var(--line-2);}
   .mlist{padding:8px 16px;}
   .mitem{display:flex;align-items:center;gap:12px;padding:12px 13px;background:var(--bg-2);
@@ -224,7 +224,23 @@
   .sheet-h .x{width:32px;height:32px;border-radius:50%;background:var(--bg-3);display:flex;align-items:center;
     justify-content:center;color:var(--tx-2);}
   .sheet-h .x .icon{width:16px;height:16px;}
-  .sheet-body{overflow-y:auto;padding:0 16px 16px;}
+  .sheet-body{overflow-y:auto;padding:0 16px;overscroll-behavior:contain;}
+  /* botones principales: siempre a la vista, abajo, al alcance del pulgar */
+  .pie{position:sticky;bottom:0;z-index:2;background:var(--bg-2);padding:8px 6px 14px;margin:4px -6px 0;}
+  .sheet-body:has(.keypad){scroll-padding-bottom:300px;}
+  /* el aviso de la división se queda justo encima de los botones */
+  #avisopartes{position:sticky;bottom:72px;z-index:1;background:var(--bg-2);padding-bottom:2px;}
+  .sheet-body:has(.keypad) #avisopartes{bottom:304px;}
+  /* el monto queda a la vista mientras se usa el teclado */
+  @media(min-height:700px){.sheet-body:has(.keypad) .amount-display{position:sticky;top:0;z-index:2;background:var(--bg-2);padding:0 0 8px;margin-bottom:4px;}}
+  .pie .btn:first-child{margin-top:0;}
+  .pie .keypad{margin-top:0;}
+  .aviso{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:2px 0 10px;border-radius:var(--r-sm);
+    border:1px solid var(--line-2);background:var(--bg-3);font-size:14px;font-weight:600;}
+  .aviso>span:first-child{flex:1;}
+  .aviso.falta{border-color:#7a6338;background:#2e2820;color:#e0c08a;}
+  .aviso.sobra{border-color:#7a4040;background:#2f2222;color:#e2a0a0;}
+  .aviso .chip{color:var(--tx);}
 
   .seg{display:flex;background:var(--bg-3);border-radius:var(--r-sm);padding:3px;margin-bottom:14px;}
   .seg button{flex:1;padding:9px;border-radius:8px;color:var(--tx-2);font-weight:500;font-size:14px;}
@@ -240,13 +256,13 @@
 
   .picker{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px;}
   .picker::-webkit-scrollbar{display:none;}
-  .pick{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:64px;}
+  .pick{flex:none;display:flex;flex-direction:column;align-items:center;gap:5px;width:70px;}
   .pick .ci{width:48px;height:48px;border-radius:12px;background:var(--bg-3);border:1px solid var(--line);
     display:flex;align-items:center;justify-content:center;color:var(--tx);}
   .pick .ci .icon{width:22px;height:22px;}
   .pick.on .ci{border-color:var(--accent);background:var(--bg-4);box-shadow:0 0 0 1px var(--accent);}
-  .pick .pl{font-size:11px;color:var(--tx-2);text-align:center;white-space:nowrap;overflow:hidden;
-    text-overflow:ellipsis;max-width:64px;}
+  .pick .pl{font-size:11px;color:var(--tx-2);text-align:center;line-height:1.2;
+    overflow-wrap:anywhere;max-width:70px;}
   .pick.on .pl{color:var(--tx);}
 
   .keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:6px;}
@@ -275,10 +291,9 @@
   .gray{width:30px;height:30px;border-radius:8px;}
   .gray.on{box-shadow:0 0 0 2px var(--bg-2),0 0 0 4px var(--accent);}
 
-  .toast{position:fixed;left:50%;bottom:calc(78px + var(--safe-b));transform:translateX(-50%) translateY(20px);
+  .toast{position:fixed;left:50%;bottom:calc(var(--alto,66px) + 12px);transform:translateX(-50%) translateY(20px);
     background:var(--bg-4);border:1px solid var(--line-2);color:var(--tx);padding:11px 18px;border-radius:999px;
     font-size:13px;font-weight:500;z-index:80;opacity:0;transition:.22s;width:max-content;max-width:90vw;pointer-events:none;}
-  #app.with-actions ~ .toast{bottom:calc(150px + var(--safe-b));}
   .toast button{margin-left:14px;font-weight:600;text-decoration:underline;padding:4px;}
   .buscar{position:relative;padding:10px 16px 0;}
   .buscar .icon,.buscar>svg{position:absolute;left:28px;top:22px;width:18px;height:18px;color:var(--tx-3);}
@@ -308,7 +323,7 @@
 
 <script>
 /* =================================================================
-   FINANCILDES — v7. Offline-first, localStorage.
+   FINANCILDES — v8. Offline-first, localStorage.
    Modelo de datos pensado para incorporar deudas (Paso 2) y
    sincronización con Google Sheets (Paso 3) sin migraciones.
    ================================================================= */
@@ -532,6 +547,7 @@ function render(){
   else if(UI.view==='deudas')renderDeudas();
   else if(UI.view==='manage')renderManage();
   renderBottom();
+  programarHist();
 }
 
 function renderHeader(){
@@ -541,8 +557,8 @@ function renderHeader(){
       svg('circle-dollar-sign','mark')+
       '<h1>Financildes</h1><div class="spacer"></div>'+
     '</div>'+
-    '<div class="periods">'+periods.map(p=>
-      '<button class="chip '+(UI.period===p[0]?'on':'')+'" data-period="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>';
+    (UI.view==='home'||UI.view==='list'?'<div class="periods">'+periods.map(p=>
+      '<button class="chip '+(UI.period===p[0]?'on':'')+'" data-period="'+p[0]+'">'+p[1]+'</button>').join('')+'</div>':'');
 }
 
 function renderHome(){
@@ -602,7 +618,7 @@ function renderHome(){
     const b=cardBalance(c.id);
     return '<div class="pcard"><div class="top"><span class="ci">'+svg(c.icon)+'</span>'+
       '<div style="min-width:0"><div class="nm">'+esc(c.name)+'</div>'+
-      '<div class="ty">'+(c.type==='credito'?'Crédito':'Débito')+'</div></div></div>'+
+      '<div class="ty">'+(c.type==='credito'?'Crédito':'Débito')+(c.id===DB.meta.defaultCardId?' · ★':'')+'</div></div></div>'+
       '<div class="bal '+(b<0?'neg':'')+'">'+clp(b)+'</div></div>';
   }).join('')+'</div>';
 
@@ -792,9 +808,7 @@ function txRow(t){
 
 /* ---------- Gestionar ---------- */
 function renderManage(){
-  let html='<div class="subtabs">'+
-    [['cat','Categorías'],['card','Tarjetas'],['xfer','Transferir'],['resp','Respaldo']].map(t=>
-      '<button class="subtab '+(UI.manageTab===t[0]?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+  let html='';
   if(UI.manageTab==='cat')html+=manageCats();
   else if(UI.manageTab==='card')html+=manageCards();
   else if(UI.manageTab==='resp')html+=manageBackup();
@@ -818,7 +832,7 @@ function manageCards(){
     tarjetas().map(c=>{const b=cardBalance(c.id);
       return '<div class="mitem"><span class="ci">'+svg(c.icon)+'</span>'+
         '<div class="mid"><div class="t1">'+esc(c.name)+'</div>'+
-        '<div class="t2">'+(c.type==='credito'?'Crédito':'Débito')+' · Saldo '+clp(b)+'</div></div>'+
+        '<div class="t2">'+(c.id===DB.meta.defaultCardId?'★ Favorita · ':'')+(c.type==='credito'?'Crédito':'Débito')+' · Saldo '+clp(b)+'</div></div>'+
         '<button class="edit" data-editcard="'+c.id+'">'+svg('pencil')+'</button></div>';}).join('')+
     '<button class="addbtn" data-newcard="1">'+svg('plus')+'Nueva tarjeta</button>'+
     (viejas.length?'<div class="mlabel">Archivadas</div>':'')+
@@ -828,9 +842,69 @@ function manageCards(){
 function manageTransfer(){
   if(tarjetas().length<2)
     return '<div class="empty">Necesitas al menos dos tarjetas para transferir entre ellas.</div>';
-  return '<div class="mlist"><div class="hint" style="margin:6px 2px 14px">Mueve dinero de una tarjeta a otra. '+
+  const con=tarjetas().filter(c=>c.ahorro);
+  return '<div class="mlist"><div class="hint" style="margin:6px 2px 4px">Mueve dinero de una tarjeta a otra. '+
     'No afecta tus gastos ni ingresos, solo reubica el saldo.</div>'+
-    '<button class="btn primary" data-dotransfer="1">'+svg('arrow-left-right')+'Nueva transferencia</button></div>';
+    '<div class="mlabel">Ahorro automático</div>'+
+    (con.length?con.map(c=>{const a=c.ahorro, o=tarjetas().find(x=>x.id===a.desde);
+      return '<div class="mitem" data-ahorro="'+c.id+'"><span class="ci">'+svg('piggy-bank')+'</span>'+
+        '<div class="mid"><div class="t1">'+clp(a.monto)+' cada '+diaSemana(a.proximo)+'</div>'+
+        '<div class="t2">'+(o?esc(o.name):'(cuenta quitada)')+' → '+esc(c.name)+'</div>'+
+        '<div class="t2">'+(!o?'En pausa: elige otra cuenta de origen':a.proximo<=todayISO()?'Pendiente desde el '+fechaCorta(a.proximo)+': falta saldo':'Próximo: '+fechaCorta(a.proximo))+'</div></div>'+
+        '<span class="edit">'+svg('pencil')+'</span></div>';}).join('')
+      :'<div class="hint" style="margin:0 2px">Todavía no tienes. Toca “Ahorro semanal” para que se anote solo cada semana.</div>')+'</div>';
+}
+
+/* ---- Ahorro semanal ----
+   Se guarda en la tarjeta de destino: ahorro={monto,desde,proximo}. Así viaja en el respaldo y en la hoja. */
+function diaSemana(f){return ['domingo','lunes','martes','miércoles','jueves','viernes','sábado'][new Date(f+'T12:00:00').getDay()];}
+function sumarDias(f,n){const d=new Date(f+'T12:00:00');d.setDate(d.getDate()+n);
+  return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');}
+let ahorroAvisado='';
+/* anota los ahorros cuya fecha ya llegó; si faltan varias semanas, anota todas */
+function aplicarAhorros(){
+  if(bloqueado||sheetState)return;
+  const hoy=todayISO(), hechos=[]; let total=0, sinPlata=null, cambio=false;
+  for(const c of tarjetas()){
+    const a=c.ahorro, o=a&&tarjetas().find(x=>x.id===a.desde);
+    if(!a||!o||o.id===c.id)continue;
+    while(a.proximo<=hoy){
+      const id='ah-'+c.id+'-'+a.proximo;           /* id fijo: nunca se anota dos veces la misma semana */
+      if(!DB.transactions.some(t=>t.id===id)&&!DB.deleted.some(x=>x.id===id)){
+        if(o.type==='debito'&&cardBalance(o.id)<a.monto){sinPlata=[a,o];break;}
+        guardarTx(null,{id,kind:'transferencia',amount:a.monto,categoryId:null,cardId:o.id,toCardId:c.id,
+          personId:null,date:a.proximo,note:'Ahorro automático'});
+        hechos.push(id); total+=a.monto;
+      }
+      a.proximo=sumarDias(a.proximo,7); touch(c); cambio=true;
+    }
+  }
+  if(cambio){save();render();}
+  if(hechos.length)toast('Ahorro anotado: '+clp(total)+(hechos.length>1?' ('+hechos.length+' semanas)':''),
+    ()=>{for(const id of hechos)borrar('transactions',id);save();render();});
+  else if(sinPlata&&ahorroAvisado!==hoy){ahorroAvisado=hoy;toast('No se anotó el ahorro de '+clp(sinPlata[0].monto)+': falta saldo en '+sinPlata[1].name);}
+}
+function openAhorro(cardId){
+  if(tarjetas().length<2){toast('Necesitas dos tarjetas');return;}
+  const c=tarjetas().find(c=>c.id===cardId), a=c&&c.ahorro, t=tarjetas();
+  const to=c||t.find(c=>!c.ahorro&&(c.icon==='piggy-bank'||/fondo|ahorro|reserva/.test(norm(c.name))))||t.find(c=>c.id!==defaultCardId());
+  const from=a&&t.some(x=>x.id===a.desde)?a.desde:defaultCardId()!==to.id?defaultCardId():t.find(x=>x.id!==to.id).id;
+  sheetState={mode:'xfer',ahorro:true,cardId:a?c.id:null,from,to:to.id,amount:a?a.monto:0,date:a?a.proximo:todayISO()};
+  openSheet(a?'Editar ahorro automático':'Ahorro automático','<div id="xferform"></div>');
+  renderXferForm();
+}
+function ahorroSave(){
+  const s=sheetState, c=DB.cards.find(c=>c.id===s.to), previo=s.cardId&&DB.cards.find(c=>c.id===s.cardId).ahorro;
+  if(!s.date||(s.date<todayISO()&&!(previo&&previo.proximo===s.date))){toast('Elige hoy o una fecha futura');return;}
+  if(c.ahorro&&c.id!==s.cardId){toast(c.name+' ya tiene un ahorro automático');return;}
+  if(s.cardId&&s.cardId!==s.to)touch(DB.cards.find(c=>c.id===s.cardId)).ahorro=null;
+  touch(c).ahorro={monto:s.amount,desde:s.from,proximo:s.date};
+  save(); closeSheet(); render(); toast('Ahorro programado'); aplicarAhorros();
+}
+function ahorroQuitar(){
+  const c=DB.cards.find(c=>c.id===sheetState.cardId), a=c.ahorro;
+  touch(c).ahorro=null; save(); closeSheet(); render();
+  toast('Ahorro automático quitado',()=>{touch(c).ahorro=a;save();render();});
 }
 
 /* ---------- Respaldo ---------- */
@@ -847,7 +921,8 @@ function manageBackup(){
     '<button class="btn primary" id="exportar">Exportar respaldo</button>'+
     '<button class="btn ghost" id="importar">Importar respaldo</button>'+
     '<input type="file" id="archivo" accept=".json,application/json" style="display:none">';
-  if(leer(KEY_ANTES))h+='<button class="btn ghost" id="volverantes">Volver a los datos previos a importar</button>';
+  if(leer(KEY_ANTES))h+='<button class="btn ghost" id="volverantes">Volver a los datos anteriores</button>';
+  h+='<div class="mlabel">Año nuevo</div><button class="btn danger" id="pedircero">Empezar de cero</button>';
   if(localStorage.getItem(KEY_DANADO))h+='<button class="btn ghost" id="exportardanado">Descargar datos dañados</button>';
   return h+'</div>';
 }
@@ -880,6 +955,8 @@ function problemaRespaldo(d){
   if(!d.cards.length)return 'no trae ninguna tarjeta';
   for(const c of d.cards){
     if(!['debito','credito'].includes(c.type)||!Number.isSafeInteger(c.opening||0))return 'hay tarjetas inválidas';
+    const a=c.ahorro;
+    if(a&&(!Number.isSafeInteger(a.monto)||a.monto<=0||!okId(a.desde)||!/^\d{4}-\d\d-\d\d$/.test(a.proximo)||isNaN(new Date(a.proximo+'T12:00:00'))))return 'hay un ahorro automático inválido';
   }
   for(const c of d.categories){
     if(!['gasto','ingreso'].includes(c.kind)||!/^#[0-9a-f]{3,8}$/i.test(c.color))return 'hay categorías inválidas';
@@ -914,6 +991,38 @@ function importarOk(){
   catch(e){toast('No se importó: no hay espacio para guardar la copia previa');return;}
   nuevo.meta.baseId=DB.meta.baseId; nuevo.meta.subirTodo=true;
   DB=nuevo; bloqueado=false; save(); closeSheet(); render(); toast('Respaldo importado');
+}
+function pedirCero(){
+  sheetState={mode:'cero'};
+  openSheet('Empezar de cero','<div style="margin:0 2px 10px">Elige con qué partir. Antes se descarga un respaldo, y podrás volver atrás desde Respaldo.</div>'+
+    (leerSync()?'<div class="aviso falta"><span>El historial también se borra de tu planilla. Para guardar el año, haz antes una copia: Archivo → Crear una copia.</span></div>':'')+
+    '<div class="pie"><button class="btn danger" data-cero="todo">Borrar todo</button>'+
+    '<div class="hint" style="margin-bottom:12px">Queda como recién instalada.</div>'+
+    '<button class="btn ghost" data-cero="nombres">Conservar solo los nombres</button>'+
+    '<div class="hint" style="margin-bottom:12px">Tarjetas, categorías y personas, todas en $0.</div>'+
+    '<button class="btn primary" data-cero="saldos">Conservar saldos y deudas</button>'+
+    '<div class="hint">Cada tarjeta parte con su saldo de hoy y siguen las deudas pendientes con su detalle. Se borra el resto del historial.</div></div>');
+}
+/* modo: todo | nombres | saldos */
+function empezarDeCero(modo){
+  const nombres=modo!=='todo';
+  try{localStorage.setItem(KEY_ANTES,JSON.stringify(DB));}
+  catch(e){toast('No se borró nada: no hay espacio para guardar la copia previa');return;}
+  bajarArchivo('financildes-antes-de-empezar-'+todayISO()+'.json',JSON.stringify(DB,null,1));
+  const d=seed(); d.meta.baseId=DB.meta.baseId; d.meta.subirTodo=true;
+  if(nombres){
+    const vivos=l=>DB[l].filter(o=>!o.archived).map(o=>touch(Object.assign({},o)));
+    d.cards=vivos('cards'); d.categories=vivos('categories'); d.people=vivos('people');
+    if(modo==='saldos'){
+      for(const c of DB.cards)if(c.archived&&cardBalance(c.id)!==0)d.cards.push(touch(Object.assign({},c)));
+      for(const c of d.cards)c.opening=cardBalance(c.id);
+      /* sin tarjeta: lo que esos movimientos movieron ya está en el saldo inicial */
+      for(const p of DB.people)for(const t of movsPersona(p.id,false))d.transactions.push(touch(Object.assign({},t,{cardId:null})));
+    }else for(const c of d.cards)c.opening=0;
+    d.meta.defaultCardId=d.cards.some(c=>c.id===DB.meta.defaultCardId)?DB.meta.defaultCardId:null;
+  }
+  DB=migrar(d); UI.view=modo==='nombres'?'manage':'home'; UI.manageTab='card';
+  save(); closeSheet(); render(); toast(modo==='saldos'?'Listo. Conservas tus saldos y deudas.':nombres?'Listo. Ahora pon el saldo de cada tarjeta.':'Listo, todo vacío');
 }
 function volverAntes(){
   const previo=leer(KEY_ANTES); if(!previo)return;
@@ -1043,6 +1152,7 @@ async function bajarDeHoja(){
 }
 window.addEventListener('online',()=>programarSync());
 document.addEventListener('visibilitychange',()=>{
+  if(document.visibilityState==='visible')aplicarAhorros();
   if(!leerSync())return;
   if(document.visibilityState==='hidden'){clearTimeout(syncTimer);sincronizar(false);} else programarSync();
 });
@@ -1062,15 +1172,13 @@ function renderDeudas(){
   html+=tarjetaRepartir();
   if(!personas().length){
     html+='<div class="empty"><span class="big">Aún no hay personas</span>'+
-      'Registra a quién le prestas o quién te presta para llevar la cuenta.</div>'+
-      '<div class="mlist"><button class="btn primary" data-newdebt="1">'+svg('hand-coins')+'Registrar primer movimiento</button>'+
+      'Registra a quién le prestas o quién te presta para llevar la cuenta.</div><div class="mlist">'+
       '<button class="addbtn" data-newperson="1">'+svg('plus')+'Solo crear una persona</button></div>';
     $('#main').innerHTML=html; return;
   }
   /* ordenar por saldo absoluto desc */
   const people=personas().sort((a,b)=>Math.abs(personBalance(b.id))-Math.abs(personBalance(a.id)));
   html+='<div class="mlist">';
-  html+='<button class="btn primary" data-newdebt="1" style="margin-bottom:12px">'+svg('hand-coins')+'Nuevo movimiento de deuda</button>';
   for(const p of people){
     const b=personBalance(p.id);
     let tag,cls;
@@ -1099,7 +1207,7 @@ function tarjetaRepartir(){
 function openRepartir(){
   const id=repartir().id;
   const movs=DB.transactions.filter(t=>t.personId===id).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:0);
-  let h='<button class="btn primary" data-nuevorepartir="1" style="margin-bottom:12px">'+svg('plus')+'Anotar gasto por repartir</button>';
+  let h='';
   if(!movs.length)h+='<div class="hint" style="padding:4px 2px">No tienes gastos sin asignar.</div>';
   for(const t of movs){
     const card=DB.cards.find(c=>c.id===t.cardId), f=t.date.split('-');
@@ -1107,62 +1215,111 @@ function openRepartir(){
       '<div class="t2">'+clp(t.amount)+' · '+f[2]+'-'+f[1]+(card?' · '+esc(card.name):'')+'</div></div>'+
       '<button class="chip on" data-asignar="'+t.id+'">Asignar</button></div>';
   }
+  h+='<div class="pie"><button class="btn primary" data-nuevorepartir="1">'+svg('plus')+'Anotar gasto por repartir</button></div>';
   openSheet('Por repartir',h);
 }
 /* partes: lista de {id,monto}; id 'yo' = tu parte, que pasa a ser gasto tuyo */
 function openAsignar(txId){
-  const t=DB.transactions.find(t=>t.id===txId), cat=DB.categories.find(c=>c.kind==='gasto'&&!c.archived);
-  sheetState={mode:'asignar',id:txId,total:t.amount,partes:[],categoryId:cat?cat.id:null};
+  const t=DB.transactions.find(t=>t.id===txId);
+  sheetState={mode:'asignar',id:txId,total:t.amount,partes:[],categoryId:primeraCat()};
   openSheet('Asignar gasto','<div id="asigform"></div>');
   renderAsignar();
 }
-function dividirIgual(){
-  const s=sheetState, n=s.partes.length; if(!n)return;
-  const base=Math.floor(s.total/n); let resto=s.total-base*n;
-  for(const p of s.partes){p.monto=base+(resto>0?1:0);resto--;}
+function primeraCat(){const c=DB.categories.find(c=>c.kind==='gasto'&&!c.archived);return c?c.id:null;}
+/* Lo que sigue sirve para "Asignar" y para "Me debe" con varias personas.
+   parte.fijo = la persona escribió ese monto a mano */
+function totalPartes(){return sheetState.mode==='debt'?sheetState.amount:sheetState.total;}
+function repartirEntre(lista,monto){
+  const n=lista.length, base=Math.floor(monto/n); let resto=monto-base*n;
+  for(const p of lista){p.monto=base+(resto>0?1:0);resto--;}
 }
-function alternarParte(id){
+function dividirIgual(){
+  const s=sheetState; if(!s.partes.length)return;
+  for(const p of s.partes)p.fijo=false;
+  repartirEntre(s.partes,totalPartes());
+}
+/* deja los montos escritos a mano y reparte el resto; si no se puede, partes iguales */
+function cuadrar(){
+  const libres=sheetState.partes.filter(p=>!p.fijo);
+  const resto=totalPartes()-sheetState.partes.reduce((a,p)=>a+(p.fijo?p.monto:0),0);
+  if(!libres.length||resto<libres.length)dividirIgual(); else repartirEntre(libres,resto);
+}
+function cambiarParte(id){
   const s=sheetState;
   if(s.partes.some(p=>p.id===id))s.partes=s.partes.filter(p=>p.id!==id); else s.partes.push({id,monto:0});
-  dividirIgual(); renderAsignar();
+  dividirIgual();
 }
-function faltaAsignar(){return sheetState.total-sheetState.partes.reduce((a,p)=>a+p.monto,0);}
-function textoFalta(){
+function alternarParte(id){cambiarParte(id);renderAsignar();}
+function faltaAsignar(){return totalPartes()-sheetState.partes.reduce((a,p)=>a+p.monto,0);}
+function avisoPartes(){
   const f=faltaAsignar();
-  return !sheetState.partes.length?'Elige a una o más personas.':f>0?'Faltan '+clp(f)+' por asignar.':f<0?'Te pasaste por '+clp(-f)+'.':'Cuadra con el total.';
+  const boton=f&&sheetState.partes.length>1?'<button class="chip" data-cuadrar="1">Cuadrar</button>':'';
+  if(f>0)return '<div class="aviso falta"><span>Faltan '+clp(f)+'</span>'+boton+'</div>';
+  if(f<0)return '<div class="aviso sobra"><span>Te pasaste por '+clp(-f)+'</span>'+boton+'</div>';
+  return '<div class="aviso"><span>Cuadra con el total</span>'+svg('check')+'</div>';
 }
-function asignarListo(){const s=sheetState;return s.partes.length>0&&faltaAsignar()===0&&s.partes.every(p=>p.monto>0);}
-function renderAsignar(){
-  const s=sheetState, t=DB.transactions.find(t=>t.id===s.id), on=id=>s.partes.some(p=>p.id===id);
+function filasPartes(){
   const nom=id=>id==='yo'?'Yo':DB.people.find(p=>p.id===id).name;
-  let h='<div class="amount-display"><div class="cur">'+esc(t.note||'Sin nota')+'</div><div class="num">'+clp(s.total)+'</div></div>';
-  h+='<div class="field"><label>¿De quién es?</label><div style="display:flex;flex-wrap:wrap;gap:8px">'+
-    [{id:'yo',name:'Yo'}].concat(personas()).map(p=>'<button class="chip '+(on(p.id)?'on':'')+'" data-parte="'+p.id+'">'+esc(p.name)+'</button>').join('')+
-    '<button class="chip" data-newperson="1">+ Nueva</button></div></div>';
-  if(s.partes.length>1)h+='<div class="field"><label>Se divide en partes iguales (puedes cambiarlas)</label>'+
-    s.partes.map(p=>'<div class="row" style="margin-bottom:8px"><span style="flex:1">'+esc(nom(p.id))+'</span>'+
-      '<input type="number" inputmode="numeric" data-montoparte="'+p.id+'" value="'+p.monto+'" style="width:140px;text-align:right"></div>').join('')+'</div>';
-  if(on('yo')&&!t.cardId)h+='<div class="hint">Este gasto no tiene tarjeta: tu parte solo se descuenta de lo que te deben.</div>';
-  if(on('yo')&&t.cardId)h+='<div class="field"><label>Categoría de tu parte</label><div class="picker">'+
+  return sheetState.partes.map(p=>'<div class="row" style="margin-bottom:8px"><span style="flex:1">'+esc(nom(p.id))+'</span>'+
+    '<input type="number" inputmode="numeric" data-montoparte="'+p.id+'" value="'+p.monto+'" style="width:140px;text-align:right"></div>').join('')+
+    '<div id="avisopartes">'+avisoPartes()+'</div>';
+}
+function categoriaMia(cardId){
+  const s=sheetState; if(!s.partes.some(p=>p.id==='yo'))return '';
+  if(!cardId)return '<div class="hint" style="margin-bottom:10px">Este gasto no tiene tarjeta: tu parte no se registra como gasto.</div>';
+  return '<div class="field"><label>Categoría de tu parte</label><div class="picker">'+
     DB.categories.filter(c=>c.kind==='gasto'&&!c.archived).map(c=>'<button class="pick '+(s.categoryId===c.id?'on':'')+'" data-asigcat="'+c.id+'">'+
       '<span class="ci" style="color:'+c.color+'">'+svg(c.icon)+'</span><span class="pl">'+esc(c.name)+'</span></button>').join('')+'</div></div>';
-  h+='<div class="hint" id="asigfalta" style="margin:0 2px 4px">'+textoFalta()+'</div>'+
-    '<button class="btn primary" id="asigok" '+(asignarListo()?'':'disabled')+'>Asignar</button>';
+}
+/* al escribir un monto: refresca aviso y botón sin redibujar los campos */
+function refrescarPartes(){
+  const a=$('#avisopartes'); if(a)a.innerHTML=avisoPartes();
+  const b=$('#asigok'); if(b){b.disabled=!asignarListo();b.textContent=textoAsignar();}
+  const d=$('#debtsave'); if(d)d.disabled=!deudaLista();
+}
+/* se puede asignar una parte y dejar el resto por repartir; nunca más del total */
+function asignarListo(){const s=sheetState;return s.partes.length>0&&faltaAsignar()>=0&&s.partes.every(p=>p.monto>0);}
+function textoAsignar(){
+  const f=faltaAsignar();
+  return sheetState.partes.length&&f>0?'Asignar '+clp(totalPartes()-f)+' y dejar '+clp(f)+' pendiente':'Asignar';
+}
+function renderAsignar(){
+  const s=sheetState, t=DB.transactions.find(t=>t.id===s.id), on=id=>s.partes.some(p=>p.id===id);
+  let h='<div class="amount-display"><div class="cur">'+esc(t.note||'Sin nota')+'</div><div class="num">'+clp(s.total)+'</div></div>';
+  h+='<div class="field"><label>¿De quién es? Puedes elegir a varios</label><div style="display:flex;flex-wrap:wrap;gap:8px">'+
+    [{id:'yo',name:'Yo'}].concat(personas()).map(p=>'<button class="chip '+(on(p.id)?'on':'')+'" data-parte="'+p.id+'">'+esc(p.name)+'</button>').join('')+
+    '<button class="chip" data-newperson="1">+ Nueva</button></div></div>';
+  h+=categoriaMia(t.cardId);
+  h+=s.partes.length?'<div class="field"><label>Cuánto le toca a cada uno</label>'+filasPartes()+
+      '<div class="hint">Si pones menos del total, el resto queda por repartir.</div></div>'
+    :'<div class="hint" style="margin:0 2px 8px">Elige a una o más personas.</div>';
+  h+='<div class="pie"><button class="btn primary" id="asigok" '+(asignarListo()?'':'disabled')+'>'+textoAsignar()+'</button></div>';
   $('#asigform').innerHTML=h;
+}
+function redibujarPartes(){if(sheetState.mode==='debt')renderDebtForm();else renderAsignar();}
+/* crea un movimiento por parte: gasto propio para "yo", "Me debe" para el resto */
+function crearPartes(partes,base,categoryId){
+  const nuevos=[];
+  for(const p of partes){
+    const yo=p.id==='yo';
+    /* sin tarjeta no salió plata de ninguna cuenta: tu parte no puede ser un gasto */
+    if(yo&&!base.cardId)continue;
+    guardarTx(null,{kind:yo?'gasto':'prestamo',amount:p.monto,categoryId:yo?categoryId:null,cardId:base.cardId,
+      toCardId:null,personId:yo?null:p.id,date:base.date,note:base.note,createdAt:base.createdAt||nowISO()});
+    nuevos.push(DB.transactions[DB.transactions.length-1].id);
+  }
+  return nuevos;
 }
 function asignarOk(){
   const s=sheetState; if(!asignarListo())return;
-  const t=borrar('transactions',s.id), nuevos=[];
-  for(const p of s.partes){
-    const yo=p.id==='yo';
-    /* sin tarjeta no salió plata de ninguna cuenta: tu parte no puede ser un gasto */
-    if(yo&&!t.cardId)continue;
-    guardarTx(null,{kind:yo?'gasto':'prestamo',amount:p.monto,categoryId:yo?s.categoryId:null,cardId:t.cardId,
-      toCardId:null,personId:yo?null:p.id,date:t.date,note:t.note,createdAt:t.createdAt});
-    nuevos.push(DB.transactions[DB.transactions.length-1].id);
-  }
+  const t=DB.transactions.find(t=>t.id===s.id), total=t.amount, queda=faltaAsignar();
+  if(queda)touch(t).amount=queda; else borrar('transactions',t.id);
+  const nuevos=crearPartes(s.partes,t,s.categoryId);
   save(); closeSheet(); render();
-  toast('Gasto asignado',()=>{for(const id of nuevos)borrar('transactions',id);restaurar('transactions',t);save();render();});
+  toast(queda?'Asignado. Quedan '+clp(queda)+' por repartir':'Gasto asignado',()=>{
+    for(const id of nuevos)borrar('transactions',id);
+    if(queda)touch(t).amount=total; else restaurar('transactions',t);
+    save();render();});
 }
 
 /* ---- Documento de deudas para enviar ----
@@ -1279,8 +1436,8 @@ function renderCompartir(){
     '<button class="'+(s.todo?'on':'')+'" data-comptodo="1">Todo el historial</button></div>'+
     '<div class="field"><label>Mensaje al final</label><textarea id="compmensaje" rows="2" placeholder="Opcional. Ej: me puedes transferir a…">'+esc(s.mensaje)+'</textarea></div>'+
     (hay?'<div class="field"><label>Así se verá</label><div id="compvista"></div></div>':'<div class="hint" style="margin-bottom:8px">Elige al menos a una persona.</div>')+
-    '<div class="twocol"><button class="btn primary" id="comppdf" '+(hay?'':'disabled')+'>Enviar PDF</button>'+
-    '<button class="btn ghost" id="compimg" '+(hay?'':'disabled')+'>Enviar imagen</button></div>';
+    '<div class="pie twocol"><button class="btn primary" style="margin:0" id="comppdf" '+(hay?'':'disabled')+'>Enviar PDF</button>'+
+    '<button class="btn ghost" style="margin:0" id="compimg" '+(hay?'':'disabled')+'>Enviar imagen</button></div>';
   vistaCompartir();
 }
 function vistaCompartir(){
@@ -1324,15 +1481,6 @@ function openPersonSheet(personId){
     '<div style="font-size:12px;letter-spacing:.4px;text-transform:uppercase;color:var(--tx-3)">Saldo</div>'+
     '<div style="font-size:28px;font-weight:600;letter-spacing:-.5px;margin-top:3px" class="amt '+ecls+'">'+estado+'</div></div>';
 
-  /* acciones — modelo de 3 conceptos */
-  h+='<div class="twocol" style="margin-bottom:8px">'+
-    '<button class="btn primary" data-debtmove="prestamo" data-pid="'+personId+'">'+svg('hand-coins')+'Me debe</button>'+
-    '<button class="btn ghost" data-debtmove="abono_cobro" data-pid="'+personId+'">'+svg('coins')+'Me pagó</button></div>';
-  h+='<button class="btn ghost" data-debtmove="deuda" data-pid="'+personId+'">'+svg('hand-coins')+'Le debo</button>';
-  if(b!==0)
-    h+='<button class="btn ghost" data-settle="'+personId+'">'+svg('check')+'Saldar todo</button>';
-
-  if(movs.length)h+='<button class="btn ghost" data-compartir="'+personId+'">Compartir resumen</button>';
   /* historial */
   h+='<div class="mlabel">Historial</div>';
   if(!movs.length)h+='<div class="hint" style="padding:4px 2px">Sin movimientos todavía.</div>';
@@ -1350,8 +1498,16 @@ function openPersonSheet(personId){
     }).join('')+'</div>';
   }
   /* editar/eliminar persona */
-  h+='<button class="btn ghost" data-editperson="'+personId+'" style="margin-top:14px">'+svg('pencil')+'Editar nombre</button>';
+  if(movs.length)h+='<button class="btn ghost" data-compartir="'+personId+'" style="margin-top:14px">Compartir resumen</button>';
+  h+='<button class="btn ghost" data-editperson="'+personId+'">'+svg('pencil')+'Editar nombre</button>';
   h+='<button class="btn danger" data-delperson="'+personId+'">'+svg('trash-2')+'Eliminar persona</button>';
+  /* acciones — modelo de 3 conceptos */
+  h+='<div class="pie"><div class="twocol" style="margin-bottom:8px">'+
+    '<button class="btn ghost" style="margin:0" data-debtmove="deuda" data-pid="'+personId+'">Le debo</button>'+
+    (b!==0?'<button class="btn ghost" style="margin:0" data-settle="'+personId+'">'+svg('check')+'Saldar todo</button>':'')+'</div>'+
+    '<div class="twocol">'+
+    '<button class="btn ghost" style="margin:0" data-debtmove="abono_cobro" data-pid="'+personId+'">'+svg('coins')+'Me pagó</button>'+
+    '<button class="btn primary" style="margin:0" data-debtmove="prestamo" data-pid="'+personId+'">'+svg('hand-coins')+'Me debe</button></div></div>';
 
   openSheet(p.name, '<div id="personbody">'+h+'</div>');
 }
@@ -1359,8 +1515,7 @@ function openPersonSheet(personId){
 /* Crear / editar persona */
 function openPersonEdit(personId){
   const p=personId?DB.people.find(p=>p.id===personId):null;
-  const volver=sheetState&&sheetState.mode==='asignar'?sheetState:null;
-  sheetState={mode:'person',id:p?p.id:null,name:p?p.name:'',volver};
+  sheetState={mode:'person',id:p?p.id:null,name:p?p.name:''};
   openSheet(p?'Editar persona':'Nueva persona',
     '<div class="field"><label>Nombre</label>'+
     '<input type="text" id="personname" placeholder="Ej: Javiera" value="'+esc(p?p.name:'')+'"></div>'+
@@ -1369,11 +1524,15 @@ function openPersonEdit(personId){
 function personSave(){
   const s=sheetState; const name=(s.name||'').trim(); if(!name)return;
   if(s.id){touch(DB.people.find(p=>p.id===s.id)).name=name;}
-  else{DB.people.push(touch({id:uid(),name,createdAt:nowISO()}));}
-  const volver=s.volver;
-  save(); closeSheet(); render(); toast('Persona guardada');
-  if(volver){openAsignar(volver.id); sheetState.partes=volver.partes; sheetState.categoryId=volver.categoryId;
-    alternarParte(personas()[personas().length-1].id);}
+  const nueva=s.id?null:uid();
+  if(nueva)DB.people.push(touch({id:nueva,name,createdAt:nowISO()}));
+  save();
+  const abajo=pila.length?pila[pila.length-1].estado:null;
+  if(nueva&&abajo&&(abajo.mode==='asignar'||abajo.mode==='debt')){   /* sigue donde estaba */
+    volverHoja(); render();
+    if(abajo.mode==='asignar')alternarParte(nueva); else{elegirDeudor(nueva);renderDebtForm();}
+  }else{closeSheet(); render();}
+  toast('Persona guardada');
 }
 function personDelete(personId){
   const has=DB.transactions.some(t=>t.personId===personId);
@@ -1387,14 +1546,14 @@ function openDebtSheet(dir,personId,existing){
   dir=dir||'prestamo';
   if(existing){
     sheetState={mode:'debt',id:existing.id,dir:existing.kind,origDir:existing.kind,personId:existing.personId,
-      amount:existing.amount,cardId:existing.cardId||'',date:existing.date,note:existing.note||''};
+      amount:existing.amount,cardId:existing.cardId||'',date:existing.date,note:existing.note||'',partes:[]};
     sheetState.reparto=existing.personId===repartir().id;
     openSheet(sheetState.reparto?'Editar gasto por repartir':'Editar movimiento de deuda','<div id="debtform"></div>');
     renderDebtForm(); return;
   }
   sheetState={mode:'debt',dir,
-    personId:personId||(personas()[0]&&personas()[0].id)||null,reparto:personId===repartir().id,
-    amount:0, cardId:(dir==='deuda'?'':defaultCardId()), date:todayISO(), note:''};
+    personId:personId||null,reparto:personId===repartir().id,
+    partes:personId?[{id:personId,monto:0}]:[],categoryId:primeraCat(),amount:0, cardId:(dir==='deuda'?'':defaultCardId()), date:todayISO(), note:''};
   openSheet(sheetState.reparto?'Gasto por repartir':'Movimiento de deuda','<div id="debtform"></div>');
   renderDebtForm();
 }
@@ -1402,8 +1561,21 @@ function openDebtSheet(dir,personId,existing){
    prestamo   = "Me debe"  → la persona te debe más (+). Con tarjeta: sale plata.
    abono_cobro= "Me pagó"  → te paga (−). Con tarjeta: entra plata.
    deuda      = "Le debo"  → baja tu patrimonio y reduce lo que te deben (−). Sin tarjeta. */
-function renderDebtForm(){
+/* "Me debe" nuevo: se puede elegir a varias personas y dividir */
+function deudaDivide(){const s=sheetState;return s.dir==='prestamo'&&!s.id&&!s.reparto;}
+function deudaVarios(){return deudaDivide()&&(sheetState.partes.length>1||sheetState.partes.some(p=>p.id==='yo'));}
+function deudaLista(){
+  const s=sheetState; if(s.amount<=0)return false;
+  if(!deudaVarios())return !!s.personId;
+  return s.partes.some(p=>p.id!=='yo')&&faltaAsignar()===0&&s.partes.every(p=>p.monto>0);
+}
+function elegirDeudor(id){
   const s=sheetState;
+  if(deudaDivide())cambiarParte(id); else s.partes=[{id,monto:s.amount}];
+  const p=s.partes.find(p=>p.id!=='yo'); s.personId=p?p.id:null;
+}
+function renderDebtForm(){
+  const s=sheetState, on=id=>deudaDivide()?s.partes.some(p=>p.id===id):s.personId===id;
   const dirs=[['prestamo','Me debe'],['abono_cobro','Me pagó'],['deuda','Le debo']];
   if(s.origDir==='abono_pago')dirs.push(['abono_pago','Le pagué']);
   let h='';
@@ -1412,11 +1584,14 @@ function renderDebtForm(){
   h+='<div class="amount-display"><div class="cur">CLP</div><div class="num" id="debtamt">'+
      (s.amount>0?clp(s.amount):'<span class="faint">$0</span>')+'</div></div>';
   /* persona */
-  if(!s.reparto)h+='<div class="field"><label>Persona</label><div class="picker">'+
-    personas().map(p=>'<button class="pick '+(s.personId===p.id?'on':'')+'" data-debtperson="'+p.id+'">'+
+  if(!s.reparto)h+='<div class="field"><label>'+(deudaDivide()?'¿Quién te debe? Puedes elegir a varios':'Persona')+'</label><div class="picker">'+
+    (deudaDivide()?'<button class="pick '+(on('yo')?'on':'')+'" data-debtperson="yo"><span class="ci" style="border-radius:50%;font-size:12px;font-weight:600">Yo</span><span class="pl">Mi parte</span></button>':'')+
+    personas().map(p=>'<button class="pick '+(on(p.id)?'on':'')+'" data-debtperson="'+p.id+'">'+
       '<span class="ci" style="border-radius:50%;font-size:12px;font-weight:600">'+initials(p.name)+'</span>'+
       '<span class="pl">'+esc(p.name)+'</span></button>').join('')+
     '<button class="pick" data-newperson="1"><span class="ci">'+svg('plus')+'</span><span class="pl">Nueva</span></button></div></div>';
+  if(deudaVarios())h+=(s.partes.some(p=>p.id!=='yo')?'<div class="field"><label>Cuánto le toca a cada uno</label><div id="partes">'+filasPartes()+'</div></div>'
+    :'<div class="hint" style="margin:0 2px 12px">Elige también a alguien más. Si es solo tuyo, anótalo como gasto.</div>')+categoriaMia(s.cardId);
   /* tarjeta: solo en "Me debe" y "Me pagó" (en "Le debo" no se mueve plata) */
   if(s.dir!=='deuda'||s.cardId){
     h+='<div class="field"><label>Tarjeta (opcional)</label><div class="picker">'+
@@ -1429,14 +1604,14 @@ function renderDebtForm(){
     h+='<div class="hint" style="margin:2px 2px 12px">'+debtCardHint(s.dir)+'</div>';
   }
   /* fecha + nota */
-  h+='<div class="field"><label>Fecha</label><input type="date" id="debtdate" value="'+s.date+'"></div>';
-  h+='<div class="field"><label>Nota</label><input type="text" id="debtnote" placeholder="'+(s.reparto?'Ej: bencina viaje':'Opcional')+'" value="'+esc(s.note)+'"></div>';
+  h+='<div class="twocol"><div class="field"><label>Fecha</label><input type="date" id="debtdate" value="'+s.date+'"></div>'+
+    '<div class="field"><label>Nota</label><input type="text" id="debtnote" placeholder="'+(s.reparto?'Ej: bencina viaje':'Opcional')+'" value="'+esc(s.note)+'"></div></div>';
   /* teclado */
-  h+='<div class="keypad">'+
+  h+='<div class="pie"><div class="keypad">'+
     ['1','2','3','4','5','6','7','8','9'].map(k=>'<button class="key" data-dk="'+k+'">'+k+'</button>').join('')+
     '<button class="key" data-dk="000">000</button><button class="key" data-dk="0">0</button>'+
     '<button class="key" data-dk="del">'+svg('chevron-left')+'</button></div>';
-  h+='<button class="btn primary" id="debtsave" '+(s.amount>0&&s.personId?'':'disabled')+'>'+(s.id?'Guardar cambios':'Guardar movimiento')+'</button>';
+  h+='<button class="btn primary" id="debtsave" '+(deudaLista()?'':'disabled')+'>'+(s.id?'Guardar cambios':'Guardar movimiento')+'</button></div>';
   if(s.id&&s.reparto)h+='<button class="btn ghost" data-asignar="'+s.id+'">'+svg('users')+'Asignar</button>';
   if(s.id)h+=BTN_BORRAR;
   $('#debtform').innerHTML=h;
@@ -1449,10 +1624,17 @@ function debtCardHint(dir){
 }
 function debtSave(){
   const s=sheetState;
-  if(s.amount<=0||!s.personId){toast('Falta monto o persona');return;}
+  if(!deudaLista()){toast('Falta monto o persona');return;}
   const cardId=s.cardId||null;
   const sale=(s.dir==='prestamo'||s.dir==='abono_pago');
+  /* sin tarjeta, tu parte no se registra; con tarjeta sale el total */
   if(cardId&&sale&&sinSaldo(s.id,cardId,s.amount))return;
+  if(deudaVarios()){
+    const nuevos=crearPartes(s.partes,{cardId,date:s.date||todayISO(),note:s.note},s.categoryId);
+    save(); closeSheet(); render();
+    toast('Gasto dividido',()=>{for(const id of nuevos)borrar('transactions',id);save();render();});
+    return;
+  }
   guardarTx(s.id,{kind:s.dir,amount:s.amount,categoryId:null,cardId,toCardId:null,
     personId:s.personId,date:s.date,note:s.note});
   save(); closeSheet(); render(); toast('Movimiento registrado');
@@ -1492,20 +1674,20 @@ function settleSave(){
 
 /* ---------- Barra inferior ---------- */
 function renderBottom(){
-  const app=document.getElementById('app');
-  if(UI.view==='home'||UI.view==='list'){
-    app.classList.add('with-actions');
-    $('#bottom').innerHTML=
-      (UI.view==='home'?'<div class="actions">'+
-        '<button class="act exp" data-add="gasto"><span style="font-size:20px;line-height:1">−</span> Gasto</button>'+
-        '<button class="act inc" data-add="ingreso"><span style="font-size:20px;line-height:1">+</span> Ingreso</button></div>':
-        '<div class="actions"><button class="act inc" data-add="ingreso" style="flex:1"><span style="font-size:20px;line-height:1">+</span> Ingreso</button>'+
-        '<button class="act exp" data-add="gasto" style="flex:1"><span style="font-size:20px;line-height:1">−</span> Gasto</button></div>')+
-      navBar();
-  } else {
-    app.classList.remove('with-actions');
-    $('#bottom').innerHTML=navBar();
-  }
+  const v=UI.view, xfer=v==='manage'&&UI.manageTab==='xfer'&&tarjetas().length>1; let h='';
+  if(v==='home')h='<div class="actions">'+
+    '<button class="act exp" data-add="gasto"><span style="font-size:20px;line-height:1">−</span> Gasto</button>'+
+    '<button class="act inc" data-add="ingreso"><span style="font-size:20px;line-height:1">+</span> Ingreso</button></div>';
+  else if(v==='list')h='<div class="actions"><button class="act inc" data-add="ingreso"><span style="font-size:20px;line-height:1">+</span> Ingreso</button>'+
+    '<button class="act exp" data-add="gasto"><span style="font-size:20px;line-height:1">−</span> Gasto</button></div>';
+  else if(v==='deudas')h='<div class="actions"><button class="act exp" data-nuevorepartir="1">'+svg('plus')+'Por repartir</button>'+
+    '<button class="act inc" data-newdebt="1">'+svg('hand-coins')+'Nueva deuda</button></div>';
+  else h=(xfer?'<div class="actions"><button class="act exp" data-ahorro="">'+svg('piggy-bank')+'Ahorro semanal</button>'+
+      '<button class="act inc" data-dotransfer="1">'+svg('arrow-left-right')+'Transferir</button></div>':'')+
+    '<div class="subtabs">'+[['cat','Categorías'],['card','Tarjetas'],['xfer','Transferir'],['resp','Respaldo']].map(t=>
+      '<button class="subtab '+(UI.manageTab===t[0]?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
+  $('#bottom').innerHTML=h+navBar();
+  document.documentElement.style.setProperty('--alto',$('#bottom').offsetHeight+'px');
 }
 function navBar(){
   const items=[['home','house','Inicio'],['list','receipt','Movimientos'],['deudas','users','Deudas'],['manage','sliders-horizontal','Gestionar']];
@@ -1513,14 +1695,54 @@ function navBar(){
     '<button class="'+(UI.view===i[0]?'on':'')+'" data-view="'+i[0]+'">'+svg(i[1])+i[2]+'</button>').join('')+'</nav>';
 }
 
+/* ---------- Gesto "atrás" del teléfono ----------
+   Cada panel abierto y cada pestaña distinta de Inicio cuenta como un paso.
+   El historial del navegador se iguala a esos pasos después de cada toque. */
+let pasosHist=(history.state&&history.state.n)||0, esperandoHist=false, relojHist=null;
+if(!history.state||history.state.n==null)history.replaceState({n:0},'');
+function pasos(){return (UI.view!=='home'?1:0)+(hoja?pila.length+1:0);}
+function igualarHist(){
+  if(esperandoHist)return;
+  const d=pasos();
+  while(pasosHist<d){pasosHist++;history.pushState({n:pasosHist},'');}
+  if(pasosHist>d){esperandoHist=true;history.go(d-pasosHist);}
+}
+function programarHist(){clearTimeout(relojHist);relojHist=setTimeout(igualarHist,0);}
+window.addEventListener('popstate',e=>{
+  pasosHist=(e.state&&e.state.n)||0;
+  if(esperandoHist)esperandoHist=false;          /* lo pidió la app: ya se cerró en pantalla */
+  else if(pasosHist<pasos())atras();
+  programarHist();
+});
+function atras(){
+  if(hoja){if(!volverHoja())closeSheet();}
+  else if(UI.view!=='home'){UI.view='home';UI.q='';render();window.scrollTo(0,0);}
+}
+
 /* ================= MODALES ================= */
 let sheetState=null;
+let hoja=null, pila=[];   /* panel abierto, y los que quedaron debajo */
 function openSheet(title,bodyHTML){
+  const b=$('#sheetBody');
+  if(hoja){hoja.scroll=b.scrollTop;hoja.nodos=[...b.childNodes];pila.push(hoja);}
+  hoja={titulo:title,estado:sheetState};
+  b.replaceChildren(); b.innerHTML=bodyHTML; b.scrollTop=0;
   $('#sheetTitle').textContent=title;
-  $('#sheetBody').innerHTML=bodyHTML;
   $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
+  programarHist();
 }
-function closeSheet(){$('#scrim').classList.remove('show');$('#sheet').classList.remove('show');sheetState=null;}
+/* vuelve al panel anterior tal como estaba (con lo que se alcanzó a escribir) */
+function volverHoja(){
+  if(!pila.length)return false;
+  hoja=pila.pop(); sheetState=hoja.estado;
+  $('#sheetTitle').textContent=hoja.titulo;
+  $('#sheetBody').replaceChildren(...hoja.nodos); $('#sheetBody').scrollTop=hoja.scroll;
+  programarHist(); return true;
+}
+function closeSheet(){
+  $('#scrim').classList.remove('show');$('#sheet').classList.remove('show');
+  sheetState=null; hoja=null; pila=[]; programarHist();
+}
 
 const BTN_BORRAR='<button class="btn danger" id="txdelete">'+svg('trash-2')+'Eliminar movimiento</button>';
 function guardarTx(id,campos){
@@ -1574,17 +1796,17 @@ function renderTxForm(){
     '</div></div>';
   /* fecha + nota */
   h+='<div class="twocol"><div class="field"><label>Fecha</label>'+
-    '<input type="date" id="txdate" value="'+s.date+'"></div></div>';
-  h+='<div class="field"><label>Nota</label>'+
-    '<input type="text" id="txnote" placeholder="Opcional" value="'+esc(s.note)+'"></div>';
+    '<input type="date" id="txdate" value="'+s.date+'"></div>'+
+    '<div class="field"><label>Nota</label>'+
+    '<input type="text" id="txnote" placeholder="Opcional" value="'+esc(s.note)+'"></div></div>';
   /* teclado */
-  h+='<div class="keypad">'+
+  h+='<div class="pie"><div class="keypad">'+
     ['1','2','3','4','5','6','7','8','9'].map(k=>'<button class="key" data-k="'+k+'">'+k+'</button>').join('')+
     '<button class="key" data-k="000">000</button>'+
     '<button class="key" data-k="0">0</button>'+
     '<button class="key" data-k="del">'+svg('chevron-left')+'</button></div>';
   h+='<button class="btn primary" id="txsave" '+(s.amount>0?'':'disabled')+'>'+
-     (s.id?'Guardar cambios':'Agregar')+'</button>';
+     (s.id?'Guardar cambios':'Agregar')+'</button></div>';
   if(s.id)h+=BTN_BORRAR;
   $('#txform').innerHTML=h;
 }
@@ -1618,16 +1840,20 @@ function renderCatForm(){
   h+='<div class="field"><label>Ícono</label><div class="icongrid">'+
     iconNames.map(n=>'<button class="ig '+(s.icon===n?'on':'')+'" data-icon="'+n+'" '+
       (s.icon===n?'style="color:'+s.color+'"':'')+'>'+svg(n)+'</button>').join('')+'</div></div>';
-  h+='<button class="btn primary" id="catsave" '+(s.name.trim()?'':'disabled')+'>'+
-     (s.id?'Guardar cambios':'Crear categoría')+'</button>';
   if(s.id)h+='<button class="btn danger" id="catdelete">'+svg('trash-2')+'Eliminar categoría</button>';
+  h+='<div class="pie"><button class="btn primary" id="catsave" '+(s.name.trim()?'':'disabled')+'>'+
+     (s.id?'Guardar cambios':'Crear categoría')+'</button></div>';
   $('#catform').innerHTML=h;
 }
 function catSave(){
   const s=sheetState; const name=s.name.trim(); if(!name)return;
   if(s.id){const c=DB.categories.find(c=>c.id===s.id);touch(Object.assign(c,{name,icon:s.icon,color:s.color}));}
-  else{DB.categories.push(touch({id:uid(),name,kind:s.kind,icon:s.icon,color:s.color,archived:false,createdAt:nowISO()}));}
-  save(); closeSheet(); render(); toast('Categoría guardada');
+  const nueva=s.id?null:uid();
+  if(nueva)DB.categories.push(touch({id:nueva,name,kind:s.kind,icon:s.icon,color:s.color,archived:false,createdAt:nowISO()}));
+  save();
+  if(nueva&&pila.length&&volverHoja()){sheetState.categoryId=nueva;renderTxForm();render();}   /* venía de un gasto a medias */
+  else{closeSheet(); render();}
+  toast('Categoría guardada');
 }
 function catDelete(){
   const s=sheetState;
@@ -1667,16 +1893,16 @@ function renderCardForm(){
   h+='<div class="field"><label>Ícono</label><div class="picker">'+
     cardIcons.map(n=>'<button class="pick '+(s.icon===n?'on':'')+'" data-cardicon="'+n+'">'+
       '<span class="ci">'+svg(n)+'</span></button>').join('')+'</div></div>';
-  h+='<div class="field"><label>Tarjeta por defecto</label><div class="seg">'+
+  h+='<div class="field"><label>★ Tarjeta favorita</label><div class="seg">'+
     '<button class="'+(s.isDefault?'on':'')+'" data-carddefault="1">Sí</button>'+
     '<button class="'+(!s.isDefault?'on':'')+'" data-carddefault="0">No</button></div>'+
     '<div class="hint">La que aparece preseleccionada al registrar gastos, ingresos y deudas.</div></div>';
-  h+='<button class="btn primary" id="cardsave" '+(s.name.trim()?'':'disabled')+'>'+
-     (s.id?'Guardar cambios':'Crear tarjeta')+'</button>';
   if(s.id){
     h+='<button class="btn ghost" id="cardadjust">'+svg('sliders-horizontal')+'Ajustar saldo actual</button>';
     h+='<button class="btn danger" id="carddelete">'+svg('trash-2')+'Eliminar tarjeta</button>';
   }
+  h+='<div class="pie"><button class="btn primary" id="cardsave" '+(s.name.trim()?'':'disabled')+'>'+
+     (s.id?'Guardar cambios':'Crear tarjeta')+'</button></div>';
   $('#cardform').innerHTML=h;
 }
 function cardSave(){
@@ -1796,21 +2022,26 @@ function renderXferForm(){
     (s.amount>0?clp(s.amount):'<span class="faint">$0</span>')+'</div></div>';
   h+='<div class="field"><label>Desde</label><select id="xfrom">'+opts(s.from)+'</select></div>';
   h+='<div class="field"><label>Hacia</label><select id="xto">'+opts(s.to)+'</select></div>';
-  h+='<div class="twocol"><div class="field"><label>Fecha</label><input type="date" id="xdate" value="'+s.date+'"></div>'+
+  if(s.ahorro)h+='<div class="field"><label>'+(s.cardId?'Próximo ahorro':'Primer ahorro')+'</label><input type="date" id="xdate" value="'+s.date+'">'+
+    '<div class="hint" id="xcada">'+textoCada(s.date)+'</div></div>';
+  else h+='<div class="twocol"><div class="field"><label>Fecha</label><input type="date" id="xdate" value="'+s.date+'"></div>'+
     '<div class="field"><label>Nota</label><input type="text" id="xnote" placeholder="Opcional" value="'+esc(s.note)+'"></div></div>';
-  h+='<div class="keypad">'+
+  h+='<div class="pie"><div class="keypad">'+
     ['1','2','3','4','5','6','7','8','9'].map(k=>'<button class="key" data-xk="'+k+'">'+k+'</button>').join('')+
     '<button class="key" data-xk="000">000</button><button class="key" data-xk="0">0</button>'+
     '<button class="key" data-xk="del">'+svg('chevron-left')+'</button></div>';
-  h+='<button class="btn primary" id="xsave" '+(s.amount>0?'':'disabled')+'>'+(s.id?'Guardar cambios':'Transferir')+'</button>';
+  h+='<button class="btn primary" id="xsave" '+(s.amount>0?'':'disabled')+'>'+(s.ahorro?'Guardar ahorro':s.id?'Guardar cambios':'Transferir')+'</button></div>';
   if(s.id)h+=BTN_BORRAR;
+  if(s.ahorro&&s.cardId)h+='<button class="btn danger" id="ahorroquitar" style="margin-bottom:14px">'+svg('trash-2')+'Quitar ahorro automático</button>';
   $('#xferform').innerHTML=h;
 }
+function textoCada(f){return f?'Se anota solo cada '+diaSemana(f)+', al abrir la app. La app no mueve plata real: solo lo registra.':'Elige una fecha.';}
 function xferSave(){
   const s=sheetState;
   s.from=$('#xfrom').value; s.to=$('#xto').value;
   if(s.from===s.to){toast('Elige tarjetas distintas');return;}
   if(s.amount<=0)return;
+  if(s.ahorro){ahorroSave();return;}
   if(sinSaldo(s.id,s.from,s.amount))return;
   guardarTx(s.id,{kind:'transferencia',amount:s.amount,categoryId:null,cardId:s.from,
     toCardId:s.to,personId:null,date:s.date,note:s.note});
@@ -1838,7 +2069,7 @@ document.addEventListener('click',e=>{
     '[data-newdebt],[data-newperson],[data-person],[data-debtmove],[data-settle],[data-editperson],'+
     '[data-delperson],[data-debttx],[data-debtdir],[data-debtperson],[data-debtcard],[data-dk],[data-addcat],[data-settlecard],'+
     '[data-lfilter],[data-lgroup],[data-expandcat],[data-adjdir],[data-reactivar],'+
-    '[data-repartir],[data-nuevorepartir],[data-asignar],[data-parte],[data-asigcat],[data-compartir],[data-comppersona],[data-comptodo]');
+    '[data-cuadrar],[data-ahorro],[data-repartir],[data-nuevorepartir],[data-asignar],[data-parte],[data-asigcat],[data-compartir],[data-comppersona],[data-comptodo]');
 
   /* botones con id directo */
   if(e.target.closest('#sheetClose')){closeSheet();return;}
@@ -1849,6 +2080,8 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#exportar')){exportar();return;}
   if(e.target.closest('#importar')){$('#archivo').click();return;}
   if(e.target.closest('#importarok')){importarOk();return;}
+  if(e.target.closest('#pedircero')){pedirCero();return;}
+  if(e.target.closest('[data-cero]')){empezarDeCero(e.target.closest('[data-cero]').dataset.cero);return;}
   if(e.target.closest('#volverantes')){volverAntes();return;}
   if(e.target.closest('#exportardanado')){bajarArchivo('financildes-datos-danados.txt',localStorage.getItem(KEY_DANADO));return;}
   if(e.target.closest('#catsave')){catSave();return;}
@@ -1868,6 +2101,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#syncsalir')){guardarSync(null);render();toast('Hoja desconectada');return;}
   if(e.target.closest('#cardadjust')){const c=DB.cards.find(c=>c.id===sheetState.id);openAdjustSheet(c);return;}
   if(e.target.closest('#adjsave')){adjustSave();return;}
+  if(e.target.closest('#ahorroquitar')){ahorroQuitar();return;}
   if(e.target.closest('#xsave')){xferSave();return;}
   if(e.target.closest('#personsave')){personSave();return;}
   if(e.target.closest('#debtsave')){debtSave();return;}
@@ -1913,16 +2147,19 @@ document.addEventListener('click',e=>{
   else if(d.nuevorepartir!=null){openDebtSheet('prestamo',repartir().id);}
   else if(d.asignar!=null){openAsignar(d.asignar);}
   else if(d.parte!=null){alternarParte(d.parte);}
-  else if(d.asigcat!=null){sheetState.categoryId=d.asigcat;renderAsignar();}
+  else if(d.cuadrar!=null){cuadrar();redibujarPartes();}
+  else if(d.ahorro!=null){openAhorro(d.ahorro);}
+  else if(d.asigcat!=null){sheetState.categoryId=d.asigcat;redibujarPartes();}
   else if(d.reactivar!=null){touch(DB.cards.find(c=>c.id===d.reactivar)).archived=false;save();render();toast('Tarjeta reactivada');}
   else if(d.adjdir!=null){sheetState.increase=(d.adjdir==='1');renderAdjustEdit();}
   else if(d.debtdir!=null){
     sheetState.dir=d.debtdir;
     if(d.debtdir==='deuda')sheetState.cardId='';
     else if(sheetState.cardId==='')sheetState.cardId=defaultCardId();
+    if(!sheetState.id&&!sheetState.reparto){sheetState.partes=sheetState.personId?[{id:sheetState.personId,monto:sheetState.amount}]:[];}
     renderDebtForm();
   }
-  else if(d.debtperson!=null){sheetState.personId=d.debtperson;renderDebtForm();}
+  else if(d.debtperson!=null){conservarScroll('#debtform .picker',()=>{elegirDeudor(d.debtperson);renderDebtForm();});}
   else if(d.debtcard!=null){sheetState.cardId=(d.debtcard==='__none__'?'':d.debtcard);renderDebtForm();}
   else if(d.settlecard!=null){sheetState.cardId=(d.settlecard==='__none__'?'':d.settlecard);renderSettleForm();}
   else if(d.dk!=null){keypadD(d.dk);}
@@ -1948,10 +2185,11 @@ document.addEventListener('input',e=>{
   else if(e.target.id==='debtnote')sheetState.note=e.target.value;
   else if(e.target.id==='compmensaje'){sheetState.mensaje=e.target.value;vistaCompartir();}
   else if(e.target.dataset.montoparte){
-    sheetState.partes.find(p=>p.id===e.target.dataset.montoparte).monto=parseInt(e.target.value,10)||0;
-    $('#asigfalta').textContent=textoFalta(); $('#asigok').disabled=!asignarListo();
+    const p=sheetState.partes.find(p=>p.id===e.target.dataset.montoparte);
+    p.monto=parseInt(e.target.value,10)||0; p.fijo=true; refrescarPartes();
   }
-  else if(e.target.id==='xdate'||e.target.id==='adjdate')sheetState.date=e.target.value;
+  else if(e.target.id==='xdate'||e.target.id==='adjdate'){sheetState.date=e.target.value;
+    const c=$('#xcada');if(c)c.textContent=textoCada(e.target.value);}
   else if(e.target.id==='xnote'||e.target.id==='adjnote')sheetState.note=e.target.value;
   else if(e.target.id==='adjamount')sheetState.amountStr=e.target.value;
   else if(e.target.id==='buscar'){UI.q=e.target.value;UI.expandedCat=null;renderListBody();}
@@ -1970,6 +2208,8 @@ window.addEventListener('storage',e=>{
   const d=leer(KEY); if(d){DB=migrar(d);if(!sheetState)render();}
 });
 
+/* redibujar sin que la fila de personas vuelva al principio */
+function conservarScroll(sel,f){const a=$(sel),x=a?a.scrollLeft:0;f();const b=$(sel);if(b)b.scrollLeft=x;}
 function keypad(k){
   const s=sheetState;
   if(k==='del')s.amount=Math.floor(s.amount/10);
@@ -1996,7 +2236,8 @@ function keypadD(k){
   else s.amount=s.amount*10+parseInt(k,10);
   if(s.amount>999999999)s.amount=999999999;
   const el=$('#debtamt'); if(el)el.innerHTML=(s.amount>0?clp(s.amount):'<span class="faint">$0</span>');
-  const sv=$('#debtsave'); if(sv)sv.disabled=!(s.amount>0&&s.personId);
+  if(deudaDivide()&&s.partes.length){dividirIgual();const c=$('#partes');if(c)c.innerHTML=filasPartes();}
+  refrescarPartes();
 }
 
 /* ---------- Service worker ---------- */
@@ -2008,6 +2249,7 @@ if('serviceWorker' in navigator){
 $('#sheetClose').innerHTML=svg('x');
 render();
 if(avisoInicio){if(!bloqueado)save();toast(avisoInicio);}
+else aplicarAhorros();
 programarSync();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
