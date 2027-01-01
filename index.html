@@ -303,6 +303,50 @@
   .hint{font-size:12px;color:var(--tx-3);margin-top:6px;line-height:1.45;}
   .twocol{display:flex;gap:10px;}
   .twocol > *{flex:1;}
+
+  /* ---------- Pantalla grande (computador) ---------- */
+  @media(min-width:900px) and (min-height:500px){
+    #app{max-width:1180px;margin:0 auto;padding:0 32px 0 252px;}
+    header .brand{display:none;} header{padding:18px 0 8px;} header:empty{padding:0;}
+    #bottom{position:static;order:1;max-width:none;margin:0;} main{order:2;padding-bottom:48px;}
+    .actions,.subtabs{border:none;padding:10px 0;justify-content:flex-start;}
+    .act{flex:none;min-width:170px;height:46px;} .subtab{flex:none;min-width:130px;cursor:pointer;}
+    nav.tabs{position:fixed;left:0;top:0;bottom:0;width:220px;flex-direction:column;gap:4px;padding:22px 14px;
+      border-top:none;border-right:1px solid var(--line);}
+    nav.tabs .marca{display:flex;align-items:center;gap:10px;font-size:17px;font-weight:600;padding:0 10px 20px;color:var(--tx);}
+    nav.tabs .marca .icon{width:24px;height:24px;color:var(--tx-2);}
+    nav.tabs button{flex:none;flex-direction:row;gap:12px;padding:12px;border-radius:var(--r-sm);font-size:14px;}
+    nav.tabs button .icon{width:19px;height:19px;} nav.tabs button.on{background:var(--bg-4);}
+    nav.tabs button:hover,.subtab:hover,.chip:hover{color:var(--tx);} .chip.on:hover{color:#181818;}
+    nav.tabs .alfondo{margin-top:auto;font-size:12px;color:var(--tx-3);padding:0 10px;line-height:1.7;}
+    nav.tabs #syncnav{font-size:12.5px;text-align:left;border:1px solid var(--line);margin-bottom:12px;}
+    kbd{font:inherit;font-weight:600;color:var(--tx-2);border:1px solid var(--line-2);border-radius:5px;padding:1px 6px;margin-right:6px;}
+    .balances,.mlist,.cardstrip,.section-h,.buscar{padding-left:0;padding-right:0;} .daygroup{margin-left:0;margin-right:0;}
+    .buscar .icon{left:12px;}
+    .inicio{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(360px,100%),1fr));gap:0 36px;align-items:start;}
+    .donutarea{width:400px;} .donutarea .donut{scale:1.12;} .pcard .bal{background:none;border:none;padding:0;} .personas{margin-bottom:10px;}
+    .cardstrip{display:grid;grid-template-columns:repeat(2,1fr);} .pcard{max-width:none;min-width:0;}
+    .personas{display:grid;grid-template-columns:repeat(2,1fr);gap:8px 12px;} .personas .mitem{margin:0;}
+    .txrow,.mitem[data-person],.mitem[data-repartir],.mitem[data-ahorro],.catrow{cursor:pointer;} .txrow:hover,.tabla tr[data-tx]:hover td{background:var(--bg-2);}
+    /* los paneles pasan a ser una ventana al centro */
+    .sheet{left:50%;right:auto;top:50%;bottom:auto;width:520px;max-width:520px;border-radius:20px;border:1px solid var(--line-2);
+      transform:translate(-50%,-46%);opacity:0;pointer-events:none;transition:transform .16s,opacity .16s;max-height:90vh;}
+    .sheet.show{transform:translate(-50%,-50%);opacity:1;pointer-events:auto;}
+    .grab{display:none;} .sheet-h{padding-top:16px;}
+    .pie .keypad{display:none;} .sheet-body:has(.keypad) #avisopartes{bottom:72px;} .sheet-body:has(.keypad){scroll-padding-bottom:90px;}
+    .picker{flex-wrap:wrap;} .toast{bottom:28px;}
+  }
+  /* Anotar: fila de ingreso rápido */
+  .rapido{display:grid;grid-template-columns:150px 150px 1fr 1fr;gap:10px;background:var(--bg-2);border:1px solid var(--line);
+    border-radius:var(--r);padding:16px;margin:18px 0 6px;}
+  .rapido label{display:block;font-size:11px;letter-spacing:.4px;text-transform:uppercase;color:var(--tx-3);margin-bottom:6px;font-weight:600;}
+  .rapido input,.rapido select{font-size:15px;height:44px;} .rapido #anmonto{font-weight:600;}
+  .rapido .ancho2{grid-column:span 2;} .rapido .btn{margin:0;height:44px;align-self:end;}
+  .rapido .error input,.rapido .error select{border-color:#a05050;}
+  .tabla{width:100%;border-collapse:collapse;font-size:14px;} .tabla th{text-align:left;font-size:11px;letter-spacing:.4px;
+    text-transform:uppercase;color:var(--tx-3);padding:8px;border-bottom:1px solid var(--line);}
+  .tabla td{padding:10px 8px;border-bottom:1px solid var(--bg-3);} .tabla tr[data-tx]{cursor:pointer;} .tabla .num{text-align:right;font-weight:600;white-space:nowrap;}
+  .tabla .suave{color:var(--tx-2);}
 </style>
 </head>
 <body>
@@ -323,7 +367,7 @@
 
 <script>
 /* =================================================================
-   FINANCILDES — v8. Offline-first, localStorage.
+   FINANCILDES — v9. Offline-first, localStorage.
    Modelo de datos pensado para incorporar deudas (Paso 2) y
    sincronización con Google Sheets (Paso 3) sin migraciones.
    ================================================================= */
@@ -540,17 +584,23 @@ function txInPeriod(){
 
 /* ---------- Render principal ---------- */
 const $=s=>document.querySelector(s);
+const MQ=window.matchMedia('(min-width:900px) and (min-height:500px)');
+function esAncho(){return MQ.matches;}
+MQ.addEventListener('change',()=>render());
 function render(){
+  if(UI.view==='anotar'&&!esAncho())UI.view='home';
   renderHeader();
   if(UI.view==='home')renderHome();
   else if(UI.view==='list')renderList();
   else if(UI.view==='deudas')renderDeudas();
   else if(UI.view==='manage')renderManage();
+  else if(UI.view==='anotar')renderAnotar();
   renderBottom();
   programarHist();
 }
 
 function renderHeader(){
+  if(esAncho()&&UI.view!=='home'&&UI.view!=='list'){$('#header').innerHTML='';return;}
   const periods=[['dia','Día'],['semana','Semana'],['mes','Mes'],['ano','Año'],['todo','Todo']];
   $('#header').innerHTML=
     '<div class="brand">'+
@@ -584,7 +634,7 @@ function renderHome(){
     '<div class="bal"><div class="lab">Patrimonio</div><div class="val sub">'+clp(patri)+'</div></div>'+
   '</div>';
   /* nav de periodo */
-  html+='<div class="pnav">'+
+  html+='<div class="inicio"><div><div class="pnav">'+
     '<button data-shift="-1">'+svg('chevron-left')+'</button>'+
     '<div class="lbl">'+label+'</div>'+
     '<button data-shift="1">'+svg('chevron-right')+'</button></div>';
@@ -610,7 +660,7 @@ function renderHome(){
     '<div class="cdiv"></div>'+
     '<div class="cexp">−'+clp(totalGasto).replace('-','')+'</div>'+
     '</div></div></div>';
-  html+='</div>';
+  html+='</div></div><div>';
   /* tarjetas */
   html+='<div class="section-h"><span class="ttl">Tarjetas</span>'+
     '<button class="more" data-go="manage" data-mtab="card">Gestionar</button></div>';
@@ -621,7 +671,9 @@ function renderHome(){
       '<div class="ty">'+(c.type==='credito'?'Crédito':'Débito')+(c.id===DB.meta.defaultCardId?' · ★':'')+'</div></div></div>'+
       '<div class="bal '+(b<0?'neg':'')+'">'+clp(b)+'</div></div>';
   }).join('')+'</div>';
-
+  if(esAncho())html+='<div class="section-h"><span class="ttl">Últimos movimientos</span><button class="more" data-view="list">Ver todos</button></div>'+
+    (recientes('date',7).map(t=>txRow(t,true)).join('')||'<div class="hint">Todavía no hay.</div>');
+  html+='</div></div>';
   $('#main').innerHTML=html;
 }
 
@@ -771,7 +823,7 @@ function listByCategory(tx){
   html+='</div>';
   return html;
 }
-function txRow(t){
+function txRow(t,conFecha){
   let icon='ellipsis',name='',sub='',amtCls='exp',amtTxt='';
   const card=DB.cards.find(c=>c.id===t.cardId);
   if(t.kind==='transferencia'){
@@ -801,10 +853,108 @@ function txRow(t){
     if(t.kind==='ingreso'){amtCls='inc';amtTxt='+'+clp(t.amount).replace('-','');}
     else{amtCls='exp';amtTxt='-'+clp(t.amount).replace('-','');}
   }
+  if(conFecha)sub=fechaCorta(t.date).slice(0,5)+(sub?' · '+sub:'');
   return '<div class="txrow" data-tx="'+t.id+'"><span class="ci">'+svg(icon)+'</span>'+
     '<div class="mid"><div class="t1">'+name+'</div>'+(sub?'<div class="t2">'+sub+'</div>':'')+'</div>'+
     '<div class="amt '+amtCls+'">'+amtTxt+'</div></div>';
 }
+
+function recientes(campo,n){
+  return DB.transactions.slice().sort((a,b)=>(b[campo]||'').localeCompare(a[campo]||'')||(b.createdAt||'').localeCompare(a.createdAt||'')).slice(0,n);
+}
+
+/* ---------- Anotar (solo en pantalla grande) ----------
+   Una fila que se llena con el teclado. Enter guarda y deja todo listo para el siguiente:
+   se conservan tipo, fecha, categoría y tarjeta. */
+const AN={tipo:'gasto',date:'',monto:'',nota:'',card:null,sel:{}};
+const AN_TIPOS=[['gasto','Gasto'],['ingreso','Ingreso'],['prestamo','Me debe'],['abono_cobro','Me pagó'],['deuda','Le debo'],['repartir','Por repartir'],['transferencia','Transferencia']];
+/* "12.490", "$12490" o una suma "3.500+1200". Devuelve 0 si no se entiende. */
+function leerMonto(x){
+  let total=0;
+  for(const p of String(x).replace(/[\s$]/g,'').split('+')){
+    if(!/^(\d+|\d{1,3}(\.\d{3})+)$/.test(p))return 0;
+    total+=parseInt(p.replace(/\./g,''),10);
+  }
+  return total<=999999999?total:0;
+}
+function renderAnotar(){
+  const t=AN.tipo, op=(v,n,sel)=>'<option value="'+v+'" '+(v===sel?'selected':'')+'>'+esc(n)+'</option>';
+  if(!AN.date)AN.date=todayISO();
+  const cards=tarjetas();
+  if(AN.card==null||(AN.card&&!cards.some(c=>c.id===AN.card)))AN.card=defaultCardId();
+  const cat=t==='gasto'||t==='ingreso', per=['prestamo','abono_cobro','deuda'].includes(t), xf=t==='transferencia';
+  const campo=(id,lab,html,cls)=>'<div class="'+(cls||'')+'"><label for="'+id+'">'+lab+'</label>'+html+'</div>';
+  let h='<form class="rapido" id="anform" autocomplete="off">'+
+    campo('antipo','Tipo','<select id="antipo">'+AN_TIPOS.map(x=>op(x[0],x[1],t)).join('')+'</select>')+
+    campo('anfecha','Fecha','<input type="date" id="anfecha" value="'+AN.date+'">')+
+    campo('anmonto','Monto','<input type="text" id="anmonto" inputmode="numeric" placeholder="12.490 o 3.500+1.200" value="'+esc(AN.monto)+'">');
+  const lista=cat?DB.categories.filter(c=>c.kind===t&&!c.archived):per?personas():cards;
+  if(t!=='repartir'){
+    if(!lista.some(o=>o.id===AN.sel[t]))AN.sel[t]=cat&&lista[0]?lista[0].id:'';
+    h+=campo('ansel',cat?'Categoría':per?'Persona':'Hacia','<select id="ansel">'+(AN.sel[t]?'':op('','Elegir…',''))+lista.map(o=>op(o.id,o.name,AN.sel[t])).join('')+'</select>');
+  }else h+='<div></div>';
+  h+=campo('ancard',xf?'Desde':'Tarjeta',t==='deuda'?'<select id="ancard" disabled><option>No usa</option></select>'
+      :'<select id="ancard">'+(cat||xf?'':op('','Sin tarjeta',AN.card))+cards.map(c=>op(c.id,c.name,AN.card||(cat||xf?defaultCardId():''))).join('')+'</select>','ancho2')+
+    campo('annota','Nota','<input type="text" id="annota" placeholder="Opcional" value="'+esc(AN.nota)+'">')+
+    '<button class="btn primary" type="submit">Agregar</button></form>'+
+    '<div class="hint" style="margin:0 2px 18px"><kbd>Tab</kbd>para avanzar, <kbd>Enter</kbd>para guardar y seguir con el próximo. Para dividir un gasto, usa Deudas → Nueva deuda.</div>';
+  const tx=recientes('createdAt',30);
+  const nom=(l,id)=>{const o=DB[l].find(o=>o.id===id);return o?esc(o.name):'';};
+  const tipos=Object.assign(Object.fromEntries(AN_TIPOS),{ajuste:'Ajuste',abono_pago:'Le pagué'});
+  if(tx.length)h+='<div class="mlabel">Últimos anotados</div><table class="tabla"><thead><tr><th>Fecha</th><th>Tipo</th><th>Categoría o persona</th><th>Nota</th><th>Tarjeta</th><th class="num">Monto</th></tr></thead><tbody>'+
+    tx.map(t=>'<tr data-tx="'+t.id+'"><td class="suave">'+fechaCorta(t.date)+'</td><td>'+(t.personId===repartir().id?'Por repartir':tipos[t.kind])+'</td><td>'+(t.personId===repartir().id?'':nom('categories',t.categoryId)||nom('people',t.personId))+
+      '</td><td class="suave">'+esc(t.note)+'</td><td class="suave">'+nom('cards',t.cardId)+(t.toCardId?' → '+nom('cards',t.toCardId):'')+'</td><td class="num">'+clp(t.amount)+'</td></tr>').join('')+'</tbody></table>';
+  $('#main').innerHTML=h;
+}
+function anotarOk(){
+  const t=AN.tipo, monto=leerMonto(AN.monto), sel=AN.sel[t]||null, card=$('#ancard').disabled?null:$('#ancard').value||null;
+  const falta=(id,msg)=>{for(const e of document.querySelectorAll('.rapido .error'))e.classList.remove('error');
+    $('#'+id).parentNode.classList.add('error');$('#'+id).focus();toast(msg);};
+  if(!monto){falta('anmonto','Escribe un monto válido');return;}
+  if(!AN.date){falta('anfecha','Falta la fecha');return;}
+  if(t!=='repartir'&&!sel){falta('ansel',t==='transferencia'?'Elige la tarjeta de destino':'Elige una opción');return;}
+  if(t==='transferencia'&&sel===card){falta('ansel','Elige tarjetas distintas');return;}
+  if(!card&&['gasto','ingreso','transferencia'].includes(t)){falta('ancard','Crea una tarjeta primero');return;}
+  if(card&&['gasto','prestamo','repartir','transferencia'].includes(t)&&sinSaldo(null,card,monto))return;
+  guardarTx(null,{kind:t==='repartir'?'prestamo':t,amount:monto,categoryId:t==='gasto'||t==='ingreso'?sel:null,cardId:card,
+    toCardId:t==='transferencia'?sel:null,personId:t==='repartir'?repartir().id:['prestamo','abono_cobro','deuda'].includes(t)?sel:null,date:AN.date,note:AN.nota.trim()});
+  const id=DB.transactions[DB.transactions.length-1].id;
+  AN.card=card==null&&t!=='deuda'?'':card||AN.card; AN.monto='';AN.nota='';
+  save(); render(); $('#anmonto').focus();
+  toast(AN_TIPOS.find(x=>x[0]===t)[1]+' anotado: '+clp(monto),()=>{borrar('transactions',id);save();render();if($('#anmonto'))$('#anmonto').focus();});
+}
+function irAnotar(){UI.view='anotar';UI.q='';render();window.scrollTo(0,0);$('#anmonto').focus();}
+document.addEventListener('submit',e=>{if(e.target.id==='anform'){e.preventDefault();anotarOk();}});
+document.addEventListener('change',e=>{
+  if(e.target.id==='antipo'){AN.tipo=e.target.value;render();$('#antipo').focus();}
+  else if(e.target.id==='ansel')AN.sel[AN.tipo]=e.target.value;
+  else if(e.target.id==='ancard')AN.card=e.target.value;
+});
+document.addEventListener('input',e=>{
+  if(e.target.id==='anmonto')AN.monto=e.target.value; else if(e.target.id==='annota')AN.nota=e.target.value;
+  else if(e.target.id==='anfecha')AN.date=e.target.value;
+});
+/* teclado del computador: montos en los formularios, Enter, Esc y atajos */
+document.addEventListener('keydown',e=>{
+  if(!esAncho()||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const a=document.activeElement, campo=a&&/^(INPUT|SELECT|TEXTAREA)$/.test(a.tagName);
+  if(hoja){
+    if(e.key==='Escape'){e.preventDefault();atras();return;}
+    if(e.key==='Enter'){
+      const b=$('#sheet .btn.primary:not([disabled])'), modos=['tx','debt','xfer','cat','card','person','asignar'];
+      /* si el foco está en un botón grande (p. ej. Eliminar), Enter es para ese botón */
+      if(b&&sheetState&&modos.includes(sheetState.mode)&&!(a&&(a.tagName==='SELECT'||a.classList.contains('btn')))){e.preventDefault();b.click();}
+      return;
+    }
+    const k=campo?null:/^\d$/.test(e.key)?e.key:e.key==='Backspace'?'del':null, f={tx:keypad,debt:keypadD,xfer:keypadX}[sheetState&&sheetState.mode];
+    if(k&&f&&$('#sheet .keypad')){e.preventDefault();f(k);}
+    return;
+  }
+  if(campo)return;
+  const x={n:irAnotar,g:()=>openTxSheet('gasto'),i:()=>openTxSheet('ingreso'),d:()=>openDebtSheet('prestamo'),t:()=>openTransferSheet(),
+    '/':()=>{UI.view='list';render();$('#buscar').focus();}}[e.key.toLowerCase()];
+  if(x){e.preventDefault();x();}
+});
 
 /* ---------- Gestionar ---------- */
 function renderManage(){
@@ -981,8 +1131,8 @@ function leerRespaldo(texto){
   openSheet('Importar respaldo',
     '<div class="mlabel">En el archivo</div><div>'+cuenta(d)+'</div>'+
     (fechas.length?'<div class="hint">Del '+fechas[0]+' al '+fechas[fechas.length-1]+'</div>':'')+
-    '<div class="mlabel">En este teléfono</div><div>'+cuenta(DB)+'</div>'+
-    '<div class="hint" style="margin:14px 0 6px">Se reemplaza todo lo de este teléfono; no se mezcla. Podrás volver atrás desde Respaldo.</div>'+
+    '<div class="mlabel">Lo que tienes ahora</div><div>'+cuenta(DB)+'</div>'+
+    '<div class="hint" style="margin:14px 0 6px">Se reemplaza todo; no se mezcla. Si usas la planilla, también cambia en tus otros dispositivos. Podrás volver atrás desde Respaldo.</div>'+
     '<button class="btn primary" id="importarok">Reemplazar mis datos</button>');
 }
 function importarOk(){
@@ -1033,10 +1183,12 @@ function volverAntes(){
 }
 
 /* ---------- Google Sheets ----------
-   El teléfono manda: sube los cambios a la hoja. La conexión se guarda aparte
+   Cada dispositivo (teléfono o computador) trabaja con su copia y usa la hoja de punto de
+   encuentro: primero baja lo nuevo, lo mezcla y después sube lo suyo. La conexión se guarda aparte
    de los datos para que la clave nunca salga en un respaldo. */
 const KEY_SYNC=KEY+'_sync';
-let syncTimer=null, sincronizando=false;
+let syncTimer=null, sincronizando=false, ultimoUso=Date.now();
+const LISTAS=['cards','categories','people','transactions'];
 function leerSync(){try{return JSON.parse(localStorage.getItem(KEY_SYNC));}catch(e){return null;}}
 function guardarSync(c){try{c?localStorage.setItem(KEY_SYNC,JSON.stringify(c)):localStorage.removeItem(KEY_SYNC);}catch(e){}}
 function pendientes(){
@@ -1047,7 +1199,7 @@ function pendientes(){
 function panelSync(){
   const c=leerSync();
   let h='<div class="mlabel">Google Sheets</div>';
-  if(!c)return h+'<div class="hint" style="margin:0 2px 8px">Pega el código que te da tu hoja (menú Financildes → Código para el teléfono).</div>'+
+  if(!c)return h+'<div class="hint" style="margin:0 2px 8px">Pega el código que te da tu planilla (menú Financildes → Código para el teléfono). El mismo código sirve para el teléfono y el computador.</div>'+
     '<input type="text" id="synccodigo" placeholder="https://script.google.com/…" autocomplete="off">'+
     '<button class="btn primary" id="syncconectar">Conectar hoja</button>';
   const n=pendientes();
@@ -1058,16 +1210,27 @@ function panelSync(){
     '<div class="twocol"><button class="btn ghost" id="syncpedirbajar">Traer desde la hoja</button>'+
     '<button class="btn ghost" id="syncsalir">Desconectar</button></div>';
 }
-function refrescarPanel(){if(UI.view==='manage'&&UI.manageTab==='resp'&&!sheetState)render();}
+function estadoSync(){
+  const c=leerSync(); if(!c)return 'Sin conectar a la planilla';
+  if(sincronizando)return 'Sincronizando…';
+  const n=pendientes();
+  return c.error?c.error:n?n+(n===1?' cambio':' cambios')+' por subir':c.ultima?'Al día · '+new Date(c.ultima).toLocaleTimeString('es-CL',{hour:'2-digit',minute:'2-digit'}):'Aún sin sincronizar';
+}
+function refrescarPanel(){
+  const e=$('#estadosync'); if(e)e.textContent=estadoSync();
+  if(UI.view==='manage'&&UI.manageTab==='resp'&&!hoja&&!($('#synccodigo')&&$('#synccodigo').value))render();
+}
 function conectarSync(){
   const p=$('#synccodigo').value.trim().split('|');
   if(p.length!==2||!/^https:\/\/script\.google\.com\/[\w\/.-]+\/exec$/.test(p[0])||!/^\w{20,}$/.test(p[1])){
     toast('Ese código no es válido. Cópialo completo.');return;}
   guardarSync({url:p[0],clave:p[1],ultima:null,error:''});
-  /* hoja nueva: subir todo, aunque ya se hubiera subido a otra */
-  for(const lista of ['cards','categories','people','transactions'])for(const o of DB[lista])o.synced=false;
-  save(); render(); sincronizar(true);
+  render();
+  /* recién instalada: no hay nada que perder, se trae lo de la planilla */
+  if(sinUsar())bajarDeHoja(true); else sincronizar(true);
 }
+function sinUsar(){return !DB.transactions.length&&!personas().length&&DB.cards.every(c=>!c.opening)&&DB.cards.length===1;}
+function marcarTodo(){for(const lista of LISTAS)for(const o of DB[lista])o.synced=false;}
 async function llamarHoja(c,msg){
   const corte=new AbortController(), reloj=setTimeout(()=>corte.abort(),60000);
   try{
@@ -1078,71 +1241,156 @@ async function llamarHoja(c,msg){
   }finally{clearTimeout(reloj);}
 }
 const ERRORES_SYNC={clave:'La clave no coincide: genera un código nuevo',ocupado:'La hoja estaba ocupada, se reintentará',
-  otra_base:'La hoja tiene datos de otro teléfono'};
-function programarSync(){
+  otra_base:'La planilla tiene otros datos: toca Sincronizar ahora'};
+function programarSync(ms){
   if(!leerSync())return;
-  clearTimeout(syncTimer); syncTimer=setTimeout(()=>sincronizar(false),4000);
+  clearTimeout(syncTimer); syncTimer=setTimeout(()=>sincronizar(false),ms||4000);
 }
-async function sincronizar(manual){
-  const c=leerSync(); if(!c)return;
+/* soloSubir: al salir de la app no hay tiempo de bajar y mezclar */
+async function sincronizar(manual,soloSubir){
+  const c=leerSync(); if(!c||bloqueado)return;
   if(sincronizando){if(!manual)programarSync();return;}
   if(!navigator.onLine){if(manual)toast('Sin internet: se subirá cuando vuelva');return;}
-  if(!manual&&!pendientes()&&!DB.meta.subirTodo)return;
-  const todo=!!DB.meta.subirTodo, cambios=[];
-  for(const lista of ['cards','categories','people','transactions'])for(const o of DB[lista]){
+  if(hoja&&!soloSubir){programarSync();return;}        /* hay un formulario abierto: después */
+  if(soloSubir&&!pendientes()&&!DB.meta.subirTodo)return;
+  sincronizando=true; refrescarPanel();
+  const sigue=()=>{const a=leerSync();return a&&a.url===c.url&&a.clave===c.clave;};
+  let error='', detalle='';
+  /* 1. bajar y mezclar (si se va a reemplazar la hoja, lo que hay en ella no importa) */
+  if(!soloSubir&&!DB.meta.subirTodo){
+    let r=null; try{r=await llamarHoja(c,{accion:'bajar'});}catch(e){}
+    if(!sigue()){sincronizando=false;return;}
+    if(hoja){sincronizando=false;refrescarPanel();programarSync();return;}
+    if(!r||!r.ok)error=(r&&r.error)||'red';
+    else if(DB.meta.subirTodo);                         /* se importó o se vació mientras bajaba */
+    else if(!r.base)marcarTodo();                       /* planilla nueva */
+    else if(r.base!==DB.meta.baseId)error='otra_base';
+    else if(!r.datos||!LISTAS.some(l=>r.datos[l]&&r.datos[l].length))DB.meta.subirTodo=true;  /* la vaciaron a mano */
+    else detalle=mezclar(r);
+  }
+  /* 2. subir lo propio */
+  if(!error&&!detalle&&(pendientes()||DB.meta.subirTodo||favoritaCambio()))error=await subirCambios(c);
+  sincronizando=false;
+  if(!sigue())return;
+  const ahora=leerSync();
+  if(!error&&!detalle){
+    guardarSync(Object.assign(ahora,{ultima:nowISO(),error:''}));
+    if(manual)toast('Todo sincronizado');
+    if(pendientes())programarSync();
+  }else{
+    const e=detalle||ERRORES_SYNC[error]||'No se pudo conectar con la hoja';
+    guardarSync(Object.assign(ahora,{error:e}));
+    if(error==='otra_base'&&manual)elegirBase(); else if(manual)toast(e);
+  }
+  refrescarPanel();
+}
+function favoritaCambio(){return (DB.meta.favBase||null)!==(DB.meta.defaultCardId||null);}
+/* devuelve '' si salió bien, o el código de error */
+async function subirCambios(c){
+  const todo=!!DB.meta.subirTodo, cambios=[], favorita=DB.meta.defaultCardId||null;
+  for(const lista of LISTAS)for(const o of DB[lista]){
     if(!todo&&o.synced)continue;
     const dato=Object.assign({},o); delete dato.synced;
     cambios.push({lista,id:o.id,fecha:o.updatedAt,dato});
   }
   const borrados=DB.deleted.slice();
   if(!todo)for(const x of borrados)cambios.push({lista:x.list,id:x.id,fecha:x.deletedAt,borrado:true});
-  sincronizando=true; refrescarPanel();
   let r=null;
-  try{r=await llamarHoja(c,{accion:todo?'reemplazar':'subir',base:DB.meta.baseId,meta:{defaultCardId:DB.meta.defaultCardId},cambios});}catch(e){}
-  sincronizando=false;
-  const ahora=leerSync(); if(!ahora||ahora.url!==c.url||ahora.clave!==c.clave)return;
-  if(r&&r.ok){
-    /* marcar solo lo que no cambió mientras se enviaba */
-    for(const x of cambios){
-      const o=x.borrado?null:DB[x.lista].find(o=>o.id===x.id);
-      if(o&&o.updatedAt===x.fecha)o.synced=true;
-    }
-    DB.deleted=DB.deleted.filter(x=>!borrados.includes(x));
-    if(todo)delete DB.meta.subirTodo;
-    guardarSync(Object.assign(ahora,{ultima:nowISO(),error:''}));
-    try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){}
-    if(manual)toast('Hoja actualizada');
-    if(pendientes())programarSync();
-  }else{
-    const e=(r&&ERRORES_SYNC[r.error])||'No se pudo conectar con la hoja';
-    guardarSync(Object.assign(ahora,{error:e}));
-    if(r&&r.error==='otra_base'&&manual)elegirBase(); else if(manual)toast(e);
+  try{r=await llamarHoja(c,{accion:todo?'reemplazar':'subir',base:DB.meta.baseId,meta:{defaultCardId:favorita},cambios});}catch(e){}
+  if(!r||!r.ok)return (r&&r.error)||'red';
+  /* marcar solo lo que no cambió mientras se enviaba */
+  for(const x of cambios){
+    const o=x.borrado?null:DB[x.lista].find(o=>o.id===x.id);
+    if(o&&o.updatedAt===x.fecha)o.synced=true;
   }
-  refrescarPanel();
+  DB.deleted=DB.deleted.filter(x=>!borrados.includes(x));
+  if(todo)delete DB.meta.subirTodo;
+  DB.meta.favBase=favorita;
+  guardarLocal();
+  return '';
+}
+function guardarLocal(){try{localStorage.setItem(KEY,JSON.stringify(DB));falloGuardar=false;}catch(e){falloGuardar=true;}}
+/* Junta lo de la planilla con lo de aquí. Devuelve '' o el problema.
+   synced=true significa "ya estaba en la planilla": si no aparece, lo borraron en otro dispositivo.
+   Lo que se cambió aquí y aún no sube (synced=false) solo cede ante un cambio más reciente. */
+function mezclar(r){
+  const nuevo={}, quitar={}, saltados={}, reemplazos=[]; let agregados=0, quitados=0;
+  for(const lista of LISTAS){
+    const remoto=new Map((r.datos[lista]||[]).map(o=>[o.id,o])), res=[];
+    quitar[lista]=[]; saltados[lista]=[];
+    for(const o of DB[lista]){
+      const x=remoto.get(o.id); remoto.delete(o.id);
+      if(x){
+        if(o.synced?x.updatedAt!==o.updatedAt:x.updatedAt>o.updatedAt){reemplazos.push([o,x]);res.push(x);} else res.push(o);
+      }else if(!o.synced)res.push(o);
+      else quitar[lista].push(o);
+    }
+    for(const x of remoto.values()){
+      const b=DB.deleted.find(b=>b.list===lista&&b.id===x.id);
+      if(b&&b.deletedAt>=x.updatedAt)saltados[lista].push(x); else{res.push(x);agregados++;}
+    }
+    nuevo[lista]=res;
+  }
+  /* si un movimiento que queda usa una tarjeta, persona o categoría borrada, esa vuelve */
+  const usados=new Set(), revividos=[];
+  for(const t of nuevo.transactions)for(const k of ['cardId','toCardId','categoryId','personId'])if(t[k])usados.add(t[k]);
+  for(const lista of ['cards','categories','people']){
+    for(const o of quitar[lista].filter(o=>usados.has(o.id))){nuevo[lista].push(o);revividos.push(o);}
+    for(const x of saltados[lista].filter(x=>usados.has(x.id))){nuevo[lista].push(x);revividos.push(x);}
+    quitar[lista]=quitar[lista].filter(o=>!usados.has(o.id));
+  }
+  const mal=problemaRespaldo(Object.assign({meta:{version:2}},nuevo));
+  if(mal)return 'No se mezcló: '+mal;
+  for(const lista of LISTAS)quitados+=quitar[lista].length;
+  /* borrado grande desde otro lado: guardar copia antes */
+  if(quitados>20)try{localStorage.setItem(KEY_ANTES,JSON.stringify(DB));}catch(e){return 'No hay espacio para guardar la copia previa';}
+
+  const propios=new Set(); for(const lista of LISTAS)for(const o of DB[lista])propios.add(o);
+  for(const lista of LISTAS)for(const o of nuevo[lista])if(!propios.has(o)){
+    o.synced=true; if(o.icon&&!ICONS[o.icon])o.icon='ellipsis';
+  }
+  /* se actualiza el mismo objeto: así "Deshacer" sigue funcionando */
+  const mapa=new Map();
+  for(const [o,x] of reemplazos){for(const k in o)delete o[k];Object.assign(o,x);mapa.set(x,o);}
+  for(const lista of LISTAS)DB[lista]=nuevo[lista].map(o=>mapa.get(o)||o);
+  for(const o of revividos)touch(o);
+  DB.deleted=DB.deleted.filter(b=>!DB[b.list].some(o=>o.id===b.id));
+  const fav=(r.meta&&r.meta.defaultCardId)||null; let cambioFav=false;
+  if(!favoritaCambio()){cambioFav=fav!==(DB.meta.defaultCardId||null);DB.meta.defaultCardId=fav;DB.meta.favBase=fav;}
+  if(agregados||quitados||reemplazos.length||revividos.length||cambioFav){guardarLocal();redibujarSinMolestar();}
+  return '';
+}
+/* redibuja conservando el campo en que se está escribiendo */
+function redibujarSinMolestar(){
+  if(UI.view==='list'){renderListBody();return;}
+  const a=document.activeElement, id=a&&a.id, y=window.scrollY;
+  let ini=null; try{ini=a.selectionStart;}catch(e){}
+  render(); window.scrollTo(0,y);
+  const n=id&&$('#'+id); if(n&&n!==document.activeElement){n.focus();try{if(ini!=null)n.setSelectionRange(ini,ini);}catch(e){}}
 }
 function elegirBase(){
   sheetState={mode:'base'};
   openSheet('Esta hoja ya tiene datos',
-    '<div style="margin:0 2px 12px">Vienen de otro teléfono o de una instalación anterior. ¿Con cuáles te quedas?</div>'+
-    '<button class="btn primary" id="syncbajar">Traer los de la hoja a este teléfono</button>'+
-    '<div class="hint" style="margin-bottom:14px">Reemplaza lo de este teléfono. Podrás volver atrás desde Respaldo.</div>'+
-    '<button class="btn danger" id="syncreemplazar">Reemplazar la hoja con lo de este teléfono</button>'+
-    '<div class="hint">Borra lo que hay en la hoja.</div>');
+    '<div style="margin:0 2px 12px">Vienen de otro dispositivo o de una instalación anterior. ¿Con cuáles te quedas?</div>'+
+    '<button class="btn primary" id="syncbajar">Traer los de la planilla</button>'+
+    '<div class="hint" style="margin-bottom:14px">Reemplaza lo que hay aquí. Podrás volver atrás desde Respaldo.</div>'+
+    '<button class="btn danger" id="syncreemplazar">Reemplazar la planilla con lo que hay aquí</button>'+
+    '<div class="hint">Borra lo que hay en la planilla.</div>');
 }
 function pedirBajar(){
   sheetState={mode:'bajar'};
   const n=pendientes();
-  openSheet('Traer desde la hoja','<div style="margin:0 2px 12px">Reemplaza lo de este teléfono por lo último que se subió a la hoja.'+
+  openSheet('Traer desde la hoja','<div style="margin:0 2px 12px">Normalmente no hace falta: los cambios se mezclan solos. Esto descarta lo que hay aquí y deja solo lo de la planilla.'+
     (n?' Tienes '+n+(n===1?' cambio':' cambios')+' sin subir que se perderían.':'')+' Podrás volver atrás desde Respaldo.</div>'+
     '<button class="btn primary" id="syncbajar">Traer los datos</button>');
 }
-async function bajarDeHoja(){
+async function bajarDeHoja(nueva){
   const c=leerSync(); if(!c)return;
   closeSheet(); toast('Trayendo datos…');
   let r=null; try{r=await llamarHoja(c,{accion:'bajar'});}catch(e){}
   if(!r||!r.ok){toast((r&&ERRORES_SYNC[r.error])||'No se pudo conectar con la hoja');return;}
-  if(!r.base||!r.datos){toast('La hoja todavía no tiene datos');return;}
-  const d=Object.assign({meta:{version:2,currency:'CLP',defaultCardId:(r.meta&&r.meta.defaultCardId)||null,createdAt:nowISO(),baseId:r.base}},r.datos);
+  if(!r.base||!r.datos){if(nueva)sincronizar(true);else toast('La hoja todavía no tiene datos');return;}
+  const d=Object.assign({meta:{version:2,currency:'CLP',defaultCardId:(r.meta&&r.meta.defaultCardId)||null,createdAt:nowISO(),baseId:r.base,favBase:(r.meta&&r.meta.defaultCardId)||null}},r.datos);
   const mal=problemaRespaldo(d);
   if(mal){toast('No se trajo nada: '+mal);return;}
   for(const x of d.cards.concat(d.categories))if(!ICONS[x.icon])x.icon='ellipsis';
@@ -1150,12 +1398,18 @@ async function bajarDeHoja(){
   for(const lista of ['cards','categories','people','transactions'])for(const o of d[lista])o.synced=true;
   DB=migrar(d); guardarSync(Object.assign(c,{error:'',ultima:nowISO()})); save(); render(); toast('Datos traídos desde la hoja');
 }
+/* primero lo nuevo de la planilla, después los ahorros: así no se anotan desde dos dispositivos */
+function alAbrir(){
+  if(leerSync()&&navigator.onLine)sincronizar(false).then(aplicarAhorros,aplicarAhorros); else aplicarAhorros();
+}
 window.addEventListener('online',()=>programarSync());
 document.addEventListener('visibilitychange',()=>{
-  if(document.visibilityState==='visible')aplicarAhorros();
-  if(!leerSync())return;
-  if(document.visibilityState==='hidden'){clearTimeout(syncTimer);sincronizar(false);} else programarSync();
+  if(document.visibilityState==='visible'){ultimoUso=Date.now();alAbrir();}
+  else if(leerSync()){clearTimeout(syncTimer);sincronizar(false,true);}
 });
+/* con la pantalla grande abierta, mirar cada minuto si el teléfono subió algo */
+for(const ev of ['pointerdown','keydown'])document.addEventListener(ev,()=>{ultimoUso=Date.now();},true);
+setInterval(()=>{if(esAncho()&&document.visibilityState==='visible'&&Date.now()-ultimoUso<600000)sincronizar(false);},60000);
 
 /* ---------- Deudas y personas (Paso 2) ---------- */
 function initials(name){
@@ -1178,7 +1432,7 @@ function renderDeudas(){
   }
   /* ordenar por saldo absoluto desc */
   const people=personas().sort((a,b)=>Math.abs(personBalance(b.id))-Math.abs(personBalance(a.id)));
-  html+='<div class="mlist">';
+  html+='<div class="mlist"><div class="personas">';
   for(const p of people){
     const b=personBalance(p.id);
     let tag,cls;
@@ -1191,7 +1445,7 @@ function renderDeudas(){
       '<div class="t2 '+(cls==='inc'?'':'')+'">'+tag+'</div></div>'+
       '<span class="edit">'+svg('chevron-right')+'</span></div>';
   }
-  html+='<button class="addbtn" data-newperson="1">'+svg('plus')+'Nueva persona</button>'+
+  html+='</div><button class="addbtn" data-newperson="1">'+svg('plus')+'Nueva persona</button>'+
     (personas().some(p=>personBalance(p.id)!==0)?'<button class="btn ghost" data-compartir="">Compartir resumen de deudas</button>':'')+'</div>';
   $('#main').innerHTML=html;
 }
@@ -1682,7 +1936,7 @@ function renderBottom(){
     '<button class="act exp" data-add="gasto"><span style="font-size:20px;line-height:1">−</span> Gasto</button></div>';
   else if(v==='deudas')h='<div class="actions"><button class="act exp" data-nuevorepartir="1">'+svg('plus')+'Por repartir</button>'+
     '<button class="act inc" data-newdebt="1">'+svg('hand-coins')+'Nueva deuda</button></div>';
-  else h=(xfer?'<div class="actions"><button class="act exp" data-ahorro="">'+svg('piggy-bank')+'Ahorro semanal</button>'+
+  else if(v==='manage')h=(xfer?'<div class="actions"><button class="act exp" data-ahorro="">'+svg('piggy-bank')+'Ahorro semanal</button>'+
       '<button class="act inc" data-dotransfer="1">'+svg('arrow-left-right')+'Transferir</button></div>':'')+
     '<div class="subtabs">'+[['cat','Categorías'],['card','Tarjetas'],['xfer','Transferir'],['resp','Respaldo']].map(t=>
       '<button class="subtab '+(UI.manageTab===t[0]?'on':'')+'" data-mtab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>';
@@ -1691,8 +1945,11 @@ function renderBottom(){
 }
 function navBar(){
   const items=[['home','house','Inicio'],['list','receipt','Movimientos'],['deudas','users','Deudas'],['manage','sliders-horizontal','Gestionar']];
-  return '<nav class="tabs">'+items.map(i=>
-    '<button class="'+(UI.view===i[0]?'on':'')+'" data-view="'+i[0]+'">'+svg(i[1])+i[2]+'</button>').join('')+'</nav>';
+  const ancho=esAncho(); if(ancho)items.splice(1,0,['anotar','pencil','Anotar']);
+  return '<nav class="tabs">'+(ancho?'<div class="marca">'+svg('circle-dollar-sign')+'Financildes</div>':'')+items.map(i=>
+    '<button class="'+(UI.view===i[0]?'on':'')+'" data-view="'+i[0]+'">'+svg(i[1])+i[2]+'</button>').join('')+
+    (ancho?'<div class="alfondo"><button id="syncnav" title="Sincronizar ahora"><span id="estadosync">'+esc(estadoSync())+'</span></button>'+
+      '<kbd>N</kbd>Anotar<br><kbd>G</kbd>Gasto<br><kbd>I</kbd>Ingreso<br><kbd>D</kbd>Deuda<br><kbd>T</kbd>Transferir<br><kbd>/</kbd>Buscar</div>':'')+'</nav>';
 }
 
 /* ---------- Gesto "atrás" del teléfono ----------
@@ -1729,6 +1986,7 @@ function openSheet(title,bodyHTML){
   b.replaceChildren(); b.innerHTML=bodyHTML; b.scrollTop=0;
   $('#sheetTitle').textContent=title;
   $('#scrim').classList.add('show'); $('#sheet').classList.add('show');
+  if(esAncho()&&document.activeElement)document.activeElement.blur();   /* para escribir el monto de inmediato */
   programarHist();
 }
 /* vuelve al panel anterior tal como estaba (con lo que se alcanzó a escribir) */
@@ -2094,6 +2352,7 @@ document.addEventListener('click',e=>{
   if(e.target.closest('#cardarchivar')){archivarTarjeta();return;}
   if(e.target.closest('#cardborrartodo')){quitarTarjeta(DB.cards.find(c=>c.id===sheetState.id),true);return;}
   if(e.target.closest('#syncconectar')){conectarSync();return;}
+  if(e.target.closest('#syncnav')){if(leerSync())sincronizar(true);else{UI.view='manage';UI.manageTab='resp';render();}return;}
   if(e.target.closest('#syncahora')){sincronizar(true);return;}
   if(e.target.closest('#syncbajar')){bajarDeHoja();return;}
   if(e.target.closest('#syncreemplazar')){DB.meta.subirTodo=true;save();closeSheet();sincronizar(true);return;}
@@ -2111,6 +2370,7 @@ document.addEventListener('click',e=>{
   const d=el.dataset;
   if(d.period!=null){UI.period=d.period;render();}
   else if(d.shift!=null){shiftPeriod(parseInt(d.shift,10));}
+  else if(d.view==='anotar')irAnotar();
   else if(d.view!=null){UI.view=d.view;UI.q='';render();}
   else if(d.go!=null){UI.view=d.go;if(d.mtab)UI.manageTab=d.mtab;render();}
   else if(d.add!=null){openTxSheet(d.add);}
@@ -2205,7 +2465,7 @@ document.addEventListener('change',e=>{
 /* si la app está abierta en otra pestaña, tomar sus cambios */
 window.addEventListener('storage',e=>{
   if(e.key!==KEY||!e.newValue)return;
-  const d=leer(KEY); if(d){DB=migrar(d);if(!sheetState)render();}
+  const d=leer(KEY); if(d){DB=migrar(d);if(!hoja)redibujarSinMolestar();}
 });
 
 /* redibujar sin que la fila de personas vuelva al principio */
@@ -2249,8 +2509,7 @@ if('serviceWorker' in navigator){
 $('#sheetClose').innerHTML=svg('x');
 render();
 if(avisoInicio){if(!bloqueado)save();toast(avisoInicio);}
-else aplicarAhorros();
-programarSync();
+else alAbrir();
 if(navigator.storage&&navigator.storage.persist)navigator.storage.persist().catch(()=>{});
 </script>
 </body>
